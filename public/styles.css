@@ -1,0 +1,446 @@
+/*
+  Identidad visual: el papel de una orden médica.
+  - Fondo verde clínico pálido, hoja blanca con renglones tenues.
+  - La letra del médico se muestra en tinta de lápiz azul (Caveat);
+    la interpretación oficial, en Atkinson Hyperlegible, tipografía
+    diseñada para personas con baja visión.
+*/
+
+:root {
+  --papel: #e8efec;
+  --hoja: #fbfdfc;
+  --tinta: #1c2b3a;
+  --tinta-suave: #4a5a68;
+  --boli: #2346a8;
+  --ok: #1f7a4d;
+  --revisar: #a64b0a;
+  --error: #b3261e;
+  --linea: #c9d6d2;
+  --renglon: #dbe6f2;
+
+  --texto: 'Atkinson Hyperlegible', system-ui, sans-serif;
+  --mano: 'Caveat', 'Segoe Print', 'Bradley Hand', cursive;
+
+  --radio-hoja: 4px;
+  --radio-control: 10px;
+}
+
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+[hidden] { display: none !important; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--papel);
+  color: var(--tinta);
+  font-family: var(--texto);
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+
+.saltar {
+  position: absolute;
+  left: -999px;
+  top: 0.5rem;
+  background: var(--tinta);
+  color: #fff;
+  padding: 0.5rem 1rem;
+  border-radius: var(--radio-control);
+  z-index: 10;
+}
+.saltar:focus { left: 0.5rem; }
+
+.visualmente-oculto {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+:focus-visible {
+  outline: 3px solid var(--boli);
+  outline-offset: 3px;
+}
+
+/* Los títulos reciben foco al cambiar de paso (para lectores de pantalla), sin marco visible. */
+h2[tabindex='-1']:focus { outline: none; }
+
+/* ---------- Estructura ---------- */
+
+.cabecera,
+main,
+.pie {
+  width: min(100% - 2rem, 44rem);
+  margin-inline: auto;
+}
+
+.cabecera { padding-block: 2.5rem 1.5rem; }
+
+h1 {
+  font-size: clamp(1.9rem, 5vw, 2.6rem);
+  line-height: 1.1;
+  margin: 0 0 0.5rem;
+  letter-spacing: -0.01em;
+}
+
+.bajada {
+  margin: 0 0 1.75rem;
+  color: var(--tinta-suave);
+  max-width: 36rem;
+}
+
+h2 { font-size: 1.5rem; margin: 0 0 0.25rem; }
+h3 { font-size: 1.125rem; margin: 2rem 0 0.75rem; }
+
+section { padding-bottom: 2rem; }
+
+/* ---------- Pasos (secuencia real del flujo) ---------- */
+
+.pasos {
+  list-style: none;
+  counter-reset: paso;
+  display: flex;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+}
+
+.pasos li {
+  counter-increment: paso;
+  flex: 1;
+  padding-top: 0.6rem;
+  border-top: 3px solid var(--linea);
+  color: var(--tinta-suave);
+  font-size: 0.9375rem;
+}
+
+.pasos li::before {
+  content: counter(paso) '. ';
+  font-weight: 700;
+}
+
+.pasos li.hecho { border-top-color: var(--ok); }
+
+.pasos li[aria-current='step'] {
+  border-top-color: var(--boli);
+  color: var(--tinta);
+  font-weight: 700;
+}
+
+/* ---------- Hoja (el recetario) ---------- */
+
+.hoja {
+  position: relative;
+  background-color: var(--hoja);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 2.15rem,
+    var(--renglon) 2.15rem,
+    var(--renglon) calc(2.15rem + 1px)
+  );
+  background-position: 0 4.5rem;
+  border: 1px solid var(--linea);
+  border-radius: var(--radio-hoja);
+  box-shadow: 0 1px 0 var(--linea), 0 12px 30px -18px rgba(28, 43, 58, 0.35);
+  min-height: 22rem;
+  overflow: hidden;
+}
+
+.hoja::before {
+  content: 'Orden de exámenes';
+  display: block;
+  padding: 1rem 1.5rem;
+  border-bottom: 2px solid var(--tinta);
+  font-weight: 700;
+  font-size: 0.9375rem;
+  color: var(--tinta-suave);
+  background: var(--hoja);
+}
+
+.hoja-vacia {
+  padding: 1.5rem 1.5rem 2rem;
+  display: grid;
+  justify-items: start;
+  gap: 1.25rem;
+}
+
+.manuscrito {
+  margin: 0;
+  font-family: var(--mano);
+  font-size: 2.1rem;
+  line-height: 2.15rem;
+  color: var(--boli);
+  opacity: 0.45;
+  transform: rotate(-1.5deg);
+  transform-origin: left;
+}
+
+.nota {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--tinta-suave);
+}
+
+.vista-previa {
+  margin: 0;
+  position: relative;
+  background: #2b3640;
+}
+
+.vista-previa img {
+  display: block;
+  width: 100%;
+  max-height: 32rem;
+  object-fit: contain;
+}
+
+/* El único movimiento automático: la línea que recorre la foto mientras el modelo lee. */
+.escaner {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 3px;
+  background: var(--boli);
+  box-shadow: 0 0 18px 4px rgba(35, 70, 168, 0.55);
+  opacity: 0;
+}
+
+.leyendo .escaner {
+  opacity: 1;
+  animation: escanear 2.4s ease-in-out infinite alternate;
+}
+
+@keyframes escanear {
+  from { top: 0; }
+  to { top: calc(100% - 3px); }
+}
+
+/* ---------- Botones y controles ---------- */
+
+.boton {
+  font: inherit;
+  font-weight: 700;
+  font-size: 1rem;
+  padding: 0.8rem 1.35rem;
+  border-radius: var(--radio-control);
+  border: 2px solid var(--tinta);
+  cursor: pointer;
+  display: inline-block;
+  text-decoration: none;
+  line-height: 1.2;
+}
+
+.boton-principal {
+  background: var(--tinta);
+  color: #fff;
+}
+.boton-principal:hover { background: var(--boli); border-color: var(--boli); }
+
+.boton-secundario {
+  background: transparent;
+  color: var(--tinta);
+}
+.boton-secundario:hover { background: var(--hoja); }
+
+.boton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+select {
+  font: inherit;
+  color: var(--tinta);
+  background: var(--hoja);
+  border: 1px solid var(--tinta-suave);
+  border-radius: var(--radio-control);
+  padding: 0.55rem 0.75rem;
+  max-width: 100%;
+}
+
+.acciones + .nota { margin-top: 1rem; }
+
+/* ---------- Estado del procesamiento ---------- */
+
+.estado { margin-top: 1.5rem; }
+
+.estado-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+
+.estado-lista li {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  color: var(--tinta-suave);
+}
+
+.estado-lista li::before {
+  content: '';
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 50%;
+  border: 2px solid var(--linea);
+  flex: none;
+}
+
+.estado-lista li.activa { color: var(--tinta); font-weight: 700; }
+.estado-lista li.activa::before { border-color: var(--boli); background: var(--boli); }
+.estado-lista li.lista::before { border-color: var(--ok); background: var(--ok); }
+
+#segundos { font-weight: 400; color: var(--tinta-suave); }
+
+/* ---------- Alertas ---------- */
+
+.alerta {
+  margin-top: 1.5rem;
+  padding: 1rem 1.25rem;
+  border-left: 4px solid;
+  background: var(--hoja);
+  border-radius: 0 var(--radio-control) var(--radio-control) 0;
+}
+.alerta p { margin: 0 0 0.75rem; }
+.alerta p:last-child { margin-bottom: 0; }
+
+.alerta-error { border-color: var(--error); }
+.alerta-error p { color: var(--error); font-weight: 700; }
+
+.alerta-aviso { border-color: var(--revisar); }
+
+/* ---------- Revisión: letra del médico frente a examen oficial ---------- */
+
+.ayuda { color: var(--tinta-suave); margin: 0 0 1.25rem; max-width: 38rem; }
+
+.examenes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: var(--hoja);
+  border: 1px solid var(--linea);
+  border-radius: var(--radio-hoja);
+}
+
+.examen {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.25rem 1rem;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--linea);
+}
+.examen:last-child { border-bottom: 0; }
+
+.examen input[type='checkbox'] {
+  width: 1.35rem;
+  height: 1.35rem;
+  margin: 0.45rem 0 0;
+  accent-color: var(--ok);
+}
+
+.examen-leido {
+  font-family: var(--mano);
+  font-size: 1.75rem;
+  line-height: 1.2;
+  color: var(--boli);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.examen-cuerpo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; min-width: 0; }
+
+.examen-fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.examen-fila label { font-size: 0.875rem; color: var(--tinta-suave); }
+.examen-fila select { flex: 1 1 12rem; min-width: 0; }
+
+.examen.desmarcado .examen-leido { text-decoration: line-through; opacity: 0.5; }
+.examen.desmarcado select { opacity: 0.6; }
+
+.marca {
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.marca-alta { color: var(--ok); }
+.marca-media { color: var(--tinta-suave); }
+.marca-baja,
+.marca-revisar { color: var(--revisar); }
+
+.agregar { margin-top: 1.25rem; }
+.agregar > label { display: block; font-weight: 700; margin-bottom: 0.4rem; }
+.agregar-fila { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.agregar-fila select { flex: 1 1 16rem; }
+
+.pie-tecnico {
+  margin: 1.25rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--tinta-suave);
+}
+
+/* ---------- Indicaciones ---------- */
+
+.ayuno {
+  background: var(--hoja);
+  border: 1px solid var(--linea);
+  border-top: 6px solid var(--boli);
+  border-radius: var(--radio-hoja);
+  padding: 1.25rem 1.5rem;
+  margin-top: 1rem;
+}
+
+.ayuno-horas {
+  display: block;
+  font-size: clamp(2.4rem, 9vw, 3.5rem);
+  line-height: 1;
+  font-weight: 700;
+}
+
+.ayuno-texto { display: block; margin-top: 0.4rem; color: var(--tinta-suave); }
+
+.ayuno.sin-ayuno { border-top-color: var(--ok); }
+
+.confirmados,
+.indicaciones {
+  margin: 0;
+  padding-left: 1.25rem;
+  display: grid;
+  gap: 0.4rem;
+}
+
+.confirmados span { color: var(--tinta-suave); }
+
+/* ---------- Pie ---------- */
+
+.pie {
+  padding-block: 2rem 3rem;
+  border-top: 1px solid var(--linea);
+  font-size: 0.875rem;
+  color: var(--tinta-suave);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .leyendo .escaner {
+    animation: none;
+    top: 50%;
+  }
+}

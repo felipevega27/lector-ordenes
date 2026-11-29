@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lector de órdenes médicas</title>
+  <meta name="description" content="Fotografía una orden médica y obtén la lista de exámenes y su preparación.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Caveat:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <a class="saltar" href="#principal">Ir al contenido</a>
+
+  <header class="cabecera">
+    <h1>Lector de órdenes médicas</h1>
+    <p class="bajada">Fotografía la orden y revisa qué exámenes pidió el médico y cómo prepararte.</p>
+    <ol class="pasos" aria-label="Progreso">
+      <li data-paso="foto" aria-current="step">Fotografía</li>
+      <li data-paso="revision">Revisión</li>
+      <li data-paso="indicaciones">Indicaciones</li>
+    </ol>
+  </header>
+
+  <main id="principal">
+    <!-- Paso 1: foto -->
+    <section id="seccion-foto" aria-labelledby="titulo-foto">
+      <h2 id="titulo-foto" class="visualmente-oculto">Fotografía de la orden</h2>
+
+      <div class="hoja" id="hoja">
+        <div class="hoja-vacia" id="hoja-vacia">
+          <p class="manuscrito" aria-hidden="true">Hmg, PBQ, Perfil lip.<br>Glicemia, TSH, OC</p>
+          <label class="boton boton-principal" for="archivo">Tomar o subir foto</label>
+          <input id="archivo" type="file" accept="image/jpeg,image/png,image/webp,image/*" capture="environment" class="visualmente-oculto">
+          <p class="nota">JPG, PNG o WEBP. La foto se envía solo para leerla y no se guarda.</p>
+        </div>
+
+        <figure class="vista-previa" id="vista-previa" hidden>
+          <img id="imagen-previa" alt="Foto de la orden médica seleccionada">
+          <div class="escaner" aria-hidden="true"></div>
+        </figure>
+      </div>
+
+      <div class="acciones" id="acciones-foto" hidden>
+        <button type="button" class="boton boton-principal" id="boton-leer">Leer orden</button>
+        <button type="button" class="boton boton-secundario" id="boton-cambiar">Cambiar foto</button>
+      </div>
+
+      <div class="estado" id="estado" role="status" aria-live="polite" hidden>
+        <ul class="estado-lista">
+          <li data-etapa="preparando">Preparando la foto</li>
+          <li data-etapa="enviando">Enviando al modelo de IA</li>
+          <li data-etapa="leyendo">Leyendo la orden <span id="segundos"></span></li>
+        </ul>
+      </div>
+
+      <div class="alerta alerta-error" id="error" role="alert" hidden>
+        <p id="error-texto"></p>
+        <button type="button" class="boton boton-secundario" id="boton-reintentar">Intentar de nuevo</button>
+      </div>
+    </section>
+
+    <!-- Paso 2: revisión -->
+    <section id="seccion-revision" aria-labelledby="titulo-revision" hidden>
+      <h2 id="titulo-revision">Revisa los exámenes</h2>
+      <p class="ayuda">Compara con la orden. Desmarca lo que no corresponda y corrige el examen si la lectura no es correcta.</p>
+
+      <div class="alerta alerta-aviso" id="aviso-lectura" hidden></div>
+
+      <ul class="examenes" id="lista-examenes"></ul>
+
+      <div class="agregar">
+        <label for="selector-agregar">Agregar un examen que falte</label>
+        <div class="agregar-fila">
+          <select id="selector-agregar"></select>
+          <button type="button" class="boton boton-secundario" id="boton-agregar">Agregar</button>
+        </div>
+      </div>
+
+      <div class="acciones">
+        <button type="button" class="boton boton-principal" id="boton-confirmar">Confirmar exámenes</button>
+        <button type="button" class="boton boton-secundario" id="boton-volver">Leer otra orden</button>
+      </div>
+      <p class="pie-tecnico" id="pie-tecnico"></p>
+    </section>
+
+    <!-- Paso 3: indicaciones -->
+    <section id="seccion-indicaciones" aria-labelledby="titulo-indicaciones" hidden>
+      <h2 id="titulo-indicaciones">Cómo prepararte</h2>
+
+      <div class="ayuno" id="ayuno"></div>
+
+      <h3>Exámenes confirmados</h3>
+      <ul class="confirmados" id="lista-confirmados"></ul>
+
+      <div id="bloque-indicaciones">
+        <h3>Indicaciones</h3>
+        <ul class="indicaciones" id="lista-indicaciones"></ul>
+      </div>
+
+      <div class="acciones">
+        <button type="button" class="boton boton-principal" id="boton-escuchar">Escuchar indicaciones</button>
+        <button type="button" class="boton boton-secundario" id="boton-editar">Volver a la revisión</button>
+        <button type="button" class="boton boton-secundario" id="boton-nueva">Leer otra orden</button>
+      </div>
+      <p class="nota">Indicaciones de ejemplo de un prototipo académico. Confírmalas siempre con el laboratorio.</p>
+    </section>
+  </main>
+
+  <footer class="pie">
+    Prototipo académico para Aplicaciones de Inteligencia Artificial (Inacap). Usa órdenes de prueba, no órdenes reales de pacientes.
+  </footer>
+
+  <script src="/app.js" type="module"></script>
+</body>
+</html>

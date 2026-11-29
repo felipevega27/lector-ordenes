@@ -1,0 +1,112 @@
+# Lector de órdenes médicas
+
+Prototipo para la Evaluación Sumativa 3 de *Aplicaciones de Inteligencia Artificial* (Inacap).
+
+El paciente o la recepcionista fotografía una orden médica escrita a mano. Un modelo de visión de **Replicate** lee los exámenes solicitados, la app los cruza con el catálogo del laboratorio y muestra cómo prepararse (ayuno, tipo de muestra e indicaciones), con opción de escucharlo en voz alta.
+
+## Problema
+
+Las órdenes médicas suelen venir escritas a mano y con abreviaturas (HMG, PBQ, ELP, OC…). Eso provoca errores al ingresar los exámenes en recepción y pacientes que llegan sin la preparación correcta, por ejemplo sin ayuno, y deben volver otro día.
+
+## Cómo funciona
+
+```
+Navegador (public/)                 Servidor (api/, Vercel)                Replicate
+────────────────────                ─────────────────────────              ─────────────
+1. Foto → se comprime a JPG   ──►   POST /api/leer-orden
+                                     valida la imagen
+                                     crea la predicción          ──────►   modelo de visión
+                              ◄──    devuelve { id }
+2. Consulta cada 1,5 s        ──►   GET /api/estado?id=…        ──────►   estado de la predicción
+   y muestra el estado               si terminó: extrae el JSON,
+                              ◄──    lo cruza con el catálogo
+3. Revisión humana: confirmar, corregir o agregar exámenes
+4. Indicaciones: ayuno máximo, muestras, indicaciones y lectura en voz alta
+```
+
+El token de Replicate **solo existe en el servidor** (variable de entorno). El navegador nunca lo ve.
+
+## Estructura
+
+```
+api/
+  leer-orden.js   POST: valida la imagen y crea la predicción
+  estado.js       GET: consulta la predicción, interpreta el JSON y cruza con el catálogo
+  catalogo.js     GET: entrega el catálogo al navegador
+lib/
+  replicate.js    llamadas HTTP a Replicate, adaptadores por modelo y traducción de errores
+  prompt.js       instrucciones al modelo (formato JSON y reglas de privacidad)
+  cruce.js        normalización y búsqueda en el catálogo (alias y tolerancia a errores)
+  catalogo.js     exámenes, alias, ayuno e indicaciones (datos de ejemplo)
+  http.js         respuesta de errores sin filtrar detalles internos
+public/           interfaz (HTML, CSS y JS sin frameworks)
+test/             pruebas del cruce con el catálogo
+dev-server.js     servidor local que imita a Vercel
+```
+
+## Correrlo en tu computador
+
+Requiere Node.js 20.6 o superior. No hay dependencias que instalar.
+
+```bash
+cp .env.example .env      # y pega tu token de https://replicate.com/account/api-tokens
+npm run dev               # abre http://localhost:3000
+npm test                  # pruebas del cruce con el catálogo
+```
+
+## Publicarlo en Vercel
+
+1. Sube el proyecto a GitHub (el `.gitignore` ya excluye `.env`).
+2. En Vercel: *Add New → Project*, importa el repositorio y deja el framework en *Other*.
+3. En *Settings → Environment Variables* agrega `REPLICATE_API_TOKEN` y, si quieres, `MODELO`.
+4. Despliega. Vercel sirve `public/` y convierte cada archivo de `api/` en una función.
+
+## Modelo elegido
+
+Por defecto se usa **`google/gemini-3-flash`**, un modelo de visión y lenguaje. Para cambiarlo, edita la variable `MODELO`; también está soportado `openai/gpt-5`.
+
+Por qué se eligió un modelo de visión y lenguaje y no un OCR clásico:
+
+- Los OCR especializados (por ejemplo `lucataco/glm-ocr` o `trocr-base-handwritten`) son baratos, pero están pensados para texto impreso o para líneas sueltas de escritura, y no conocen el contexto médico.
+- Un modelo de visión y lenguaje usa el contexto para descifrar la letra: si en una orden de laboratorio ve "Hem…ma", deduce que dice hemograma. Además entiende abreviaturas y devuelve directamente un JSON estructurado.
+- Gemini 3 Flash es rápido y de bajo costo, lo que sirve para atención en recepción.
+
+Para la presentación conviene mostrar la comparación: la misma orden leída con un OCR y con el modelo elegido.
+
+## Seguridad y privacidad
+
+- El token se guarda en una variable de entorno del servidor. No aparece en el código del navegador ni en el repositorio.
+- El servidor valida el tipo y el tamaño de la imagen y el formato del `id` antes de llamar a Replicate.
+- Los errores se muestran al usuario con mensajes claros. El detalle técnico solo queda en los registros del servidor.
+- El prompt le pide al modelo **no transcribir datos personales** (nombre, RUT, diagnóstico): solo se extraen exámenes.
+- La app no guarda las imágenes. Replicate borra automáticamente las entradas y salidas de las predicciones hechas por API después de una hora.
+- La ruta `/api/estado` nunca devuelve la imagen original, solo el resultado procesado.
+- **Usa solo órdenes de prueba** escritas por el equipo, nunca órdenes reales de pacientes.
+
+## Errores que se manejan
+
+| Situación | Qué ve el usuario |
+|---|---|
+| No se eligió imagen o el archivo no es una imagen | Mensaje para elegir una foto |
+| Imagen demasiado grande o en un formato no válido | Se comprime en el navegador; si aun así no sirve, se indica |
+| Falta el token o el token es inválido (401) | "El servidor no pudo autenticarse con el servicio de IA" |
+| Sin saldo (402) o demasiadas solicitudes (429) | Mensaje específico con qué hacer |
+| Replicate caído o sin respuesta | Aviso de servicio no disponible o tiempo de espera agotado |
+| El modelo falla o responde algo que no es JSON | "La respuesta del modelo no tuvo el formato esperado" |
+| La imagen no es una orden o no se encuentran exámenes | Aviso en la revisión y opción de agregar exámenes a mano |
+| Examen leído que no está en el catálogo | Marcado como "No está en el catálogo" para elegirlo a mano |
+| Cortes de red durante la espera | Hasta 3 reintentos antes de mostrar el error |
+| La lectura tarda más de 90 segundos | Se detiene y se ofrece reintentar |
+
+## Costos de operación (estimación)
+
+Gemini 3 Flash en Replicate cobra USD 0,50 por millón de tokens de entrada y USD 3,00 por millón de tokens de salida. Para una orden se estiman unos 2.000 tokens de entrada (imagen y prompt) y unos 1.000 de salida, es decir, **alrededor de USD 0,004 por orden**. Con 100 órdenes diarias serían unos USD 12 al mes.
+
+Antes de la presentación, verifiquen el costo real en el panel de Replicate después de algunas pruebas.
+
+## Limitaciones y mejoras posibles
+
+- La lectura puede equivocarse con letra muy difícil, por eso **siempre confirma una persona**.
+- El catálogo, las horas de ayuno y las indicaciones son datos de ejemplo y deben validarse con el laboratorio.
+- La consulta del estado es por *polling*. En producción convendría usar los *webhooks* de Replicate.
+- Mejoras: limitar la cantidad de solicitudes por usuario, integrarse con el sistema del laboratorio, agendar la toma de muestras y leer órdenes de varias páginas.

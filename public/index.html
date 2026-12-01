@@ -91,7 +91,28 @@
 
       <div class="ayuno" id="ayuno"></div>
 
-      <h3>Exámenes confirmados</h3>
+      <div class="plan" id="plan">
+        <h3 id="titulo-plan">Tu plan para el día del examen</h3>
+        <div class="plan-cita">
+          <div class="campo">
+            <label for="fecha-toma">Día de la toma de muestra</label>
+            <input type="date" id="fecha-toma">
+          </div>
+          <div class="campo">
+            <label for="hora-toma">Hora</label>
+            <input type="time" id="hora-toma" value="08:00" step="900">
+          </div>
+        </div>
+        <p class="aviso-plan" id="aviso-plan" role="status" hidden></p>
+        <ol class="linea-tiempo" id="linea-tiempo" aria-labelledby="titulo-plan"></ol>
+        <div class="acciones" id="acciones-plan">
+          <button type="button" class="boton boton-principal" id="boton-calendario">Agregar a mi calendario</button>
+          <a class="boton boton-secundario" id="boton-whatsapp" href="#" target="_blank" rel="noopener">Enviar por WhatsApp</a>
+        </div>
+        <p class="nota">El calendario te avisa una hora antes de tu última comida y de la toma de muestra.</p>
+      </div>
+
+      <h3>Tus exámenes y para qué sirven</h3>
       <ul class="confirmados" id="lista-confirmados"></ul>
 
       <div id="bloque-indicaciones">

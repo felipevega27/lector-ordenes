@@ -21,8 +21,17 @@ Navegador (public/)                 Servidor (api/, Vercel)                Repli
    y muestra el estado               si terminó: extrae el JSON,
                               ◄──    lo cruza con el catálogo
 3. Revisión humana: confirmar, corregir o agregar exámenes
+   (cada examen explica en lenguaje simple para qué sirve)
 4. Indicaciones: ayuno máximo, muestras, indicaciones y lectura en voz alta
+5. Plan del día: con la fecha y hora de la toma de muestra calcula la hora
+   de la última comida, lo agrega al calendario (.ics con alarmas)
+   y lo comparte por WhatsApp
 ```
+
+## Funciones para el paciente
+
+- **Plan de ayuno con hora exacta.** En vez de "12 horas de ayuno", la app dice "última comida antes de las 20:00 del martes". Genera un archivo de calendario con dos alarmas (última comida y toma de muestra) y un mensaje listo para WhatsApp, por ejemplo para avisarle a un familiar. Se calcula en el navegador, sin costo de IA (`public/plan.js`).
+- **¿Para qué sirve cada examen?** Cada examen del catálogo trae una explicación corta en lenguaje simple. La escribe el equipo, no la IA, para no inventar información médica, y nunca interpreta resultados.
 
 El token de Replicate **solo existe en el servidor** (variable de entorno). El navegador nunca lo ve.
 
@@ -37,10 +46,11 @@ lib/
   replicate.js    llamadas HTTP a Replicate, adaptadores por modelo y traducción de errores
   prompt.js       instrucciones al modelo (formato JSON y reglas de privacidad)
   cruce.js        normalización y búsqueda en el catálogo (alias y tolerancia a errores)
-  catalogo.js     exámenes, alias, ayuno e indicaciones (datos de ejemplo)
+  catalogo.js     exámenes, alias, ayuno, indicaciones y explicación simple (datos de ejemplo)
   http.js         respuesta de errores sin filtrar detalles internos
 public/           interfaz (HTML, CSS y JS sin frameworks)
-test/             pruebas del cruce con el catálogo
+  plan.js         plan del día: hora de la última comida, calendario .ics y texto para WhatsApp
+test/             pruebas del cruce con el catálogo y del plan
 dev-server.js     servidor local que imita a Vercel
 ```
 

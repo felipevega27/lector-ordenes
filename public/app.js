@@ -1,5 +1,7 @@
 // Lógica del navegador. Aquí NO hay credenciales: todo pasa por las rutas /api del servidor.
 
+import { calcularPlan, pasosDelPlan, textoCompartir, crearIcs, formatoDia, formatoHora, valorFecha } from './plan.js';
+
 const INTERVALO_CONSULTA_MS = 1500;
 const ESPERA_MAXIMA_MS = 90_000;
 const LADO_MAXIMO_PX = 1600;
@@ -299,6 +301,8 @@ function dibujarExamenes() {
       ? crear('p', { class: 'examen-leido', text: '(agregado a mano)' })
       : crear('label', { class: 'examen-leido', for: idCheck, text: `“${ex.textoOriginal || ex.interpretacion}”` });
 
+    const paraQue = ex.codigo ? examenPorCodigo(ex.codigo)?.paraQue : null;
+
     const item = crear('li', { class: `examen${ex.incluido ? '' : ' desmarcado'}` }, [
       check,
       crear('div', { class: 'examen-cuerpo' }, [
@@ -308,6 +312,7 @@ function dibujarExamenes() {
           select,
           marca,
         ]),
+        paraQue && crear('p', { class: 'examen-para-que', text: paraQue }),
       ]),
     ]);
     if (ex.manual) check.setAttribute('aria-label', examenPorCodigo(ex.codigo)?.nombre || 'Examen agregado');
@@ -371,7 +376,13 @@ function confirmar() {
   );
 
   $('lista-confirmados').replaceChildren(
-    ...examenes.map((e) => crear('li', {}, [e.nombre, crear('span', { text: `, muestra de ${e.muestra.toLowerCase()}` })])),
+    ...examenes.map((e) =>
+      crear('li', {}, [
+        crear('strong', { text: e.nombre }),
+        crear('span', { text: `, muestra de ${e.muestra.toLowerCase()}` }),
+        e.paraQue && crear('p', { class: 'para-que', text: e.paraQue }),
+      ]),
+    ),
   );
 
   const conIndicaciones = examenes.filter((e) => e.indicaciones);
@@ -380,14 +391,69 @@ function confirmar() {
   );
   $('bloque-indicaciones').hidden = conIndicaciones.length === 0;
 
+  dibujarPlan();
   mostrarPaso('indicaciones');
+}
+
+// ---------- Plan del día del examen ----------
+
+const primeraMayuscula = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+
+function planActual() {
+  return calcularPlan(confirmados(), $('fecha-toma').value, $('hora-toma').value);
+}
+
+function dibujarPlan() {
+  const plan = planActual();
+  const aviso = $('aviso-plan');
+
+  if (!plan) {
+    $('linea-tiempo').replaceChildren();
+    $('acciones-plan').hidden = true;
+    aviso.textContent = 'Elige el día y la hora de tu toma de muestra para armar tu plan.';
+    aviso.hidden = false;
+    return;
+  }
+
+  const yaPaso = plan.toma.getTime() < Date.now();
+  aviso.textContent = yaPaso ? 'Esa fecha y hora ya pasaron. Revisa el día de tu toma de muestra.' : '';
+  aviso.hidden = !yaPaso;
+  $('acciones-plan').hidden = false;
+
+  $('linea-tiempo').replaceChildren(
+    ...pasosDelPlan(plan).map((p) =>
+      crear('li', {}, [
+        crear('p', { class: 'cuando', text: p.cuando ? `${primeraMayuscula(formatoDia(p.cuando))}, ${formatoHora(p.cuando)}` : p.etiqueta }),
+        crear('p', { class: 'que', text: p.titulo }),
+        crear('p', { class: 'detalle', text: p.detalle }),
+      ]),
+    ),
+  );
+
+  $('boton-whatsapp').href = `https://wa.me/?text=${encodeURIComponent(textoCompartir(plan))}`;
+}
+
+function descargarCalendario() {
+  const plan = planActual();
+  if (!plan) return;
+  const archivo = new Blob([crearIcs(plan)], { type: 'text/calendar;charset=utf-8' });
+  const url = URL.createObjectURL(archivo);
+  const enlace = crear('a', { href: url, download: 'preparacion-examenes.ics' });
+  document.body.append(enlace);
+  enlace.click();
+  enlace.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
 function textoParaVoz() {
   const examenes = confirmados();
   const max = Math.max(...examenes.map((e) => e.ayunoHoras));
+  const plan = planActual();
   const partes = [
     max === 0 ? 'Estos exámenes no requieren ayuno.' : `Debe venir con ${max} horas de ayuno. Puede tomar agua.`,
+    ...(plan?.ultimaComida
+      ? [`Su última comida debe ser antes de las ${formatoHora(plan.ultimaComida)} del ${formatoDia(plan.ultimaComida)}.`]
+      : []),
     `Sus exámenes son: ${examenes.map((e) => e.nombre.replace(/\(.*?\)/g, '')).join(', ')}.`,
     ...examenes.filter((e) => e.indicaciones).map((e) => `Para ${e.nombre.replace(/\(.*?\)/g, '')}: ${e.indicaciones}`),
   ];
@@ -437,6 +503,15 @@ function iniciar() {
   });
   $('boton-escuchar').addEventListener('click', escuchar);
   if (!('speechSynthesis' in window)) $('boton-escuchar').hidden = true;
+
+  // Plan: por defecto, mañana a las 08:00 (horario típico de toma de muestras).
+  const manana = new Date();
+  manana.setDate(manana.getDate() + 1);
+  $('fecha-toma').value = valorFecha(manana);
+  $('fecha-toma').min = valorFecha(new Date());
+  $('fecha-toma').addEventListener('input', dibujarPlan);
+  $('hora-toma').addEventListener('input', dibujarPlan);
+  $('boton-calendario').addEventListener('click', descargarCalendario);
 
   // Arrastrar y soltar una foto sobre la hoja (en computador).
   const hoja = $('hoja');

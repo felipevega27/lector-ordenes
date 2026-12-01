@@ -20,6 +20,7 @@ const TIPOS = {
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.ico': 'image/x-icon',
+  '.webmanifest': 'application/manifest+json',
 };
 
 // Agrega a la respuesta los métodos que Vercel ofrece: res.status().json()

@@ -132,9 +132,19 @@ main,
   font-size: 1.125rem;
 }
 
-.marca-logo { width: 2rem; height: 2rem; }
-.marca-logo rect { fill: var(--primario); }
-.marca-logo path { stroke: #fff; stroke-width: 2.6; stroke-linecap: round; }
+/* Logo: horizontal completo; en pantallas muy angostas, solo el ícono. */
+.marca img { display: block; height: 40px; width: auto; }
+.marca-icono { display: none !important; }
+@media (max-width: 27rem) {
+  .marca img { height: 32px; }
+  .barra-derecha .boton { padding-inline: 0.75rem; }
+}
+@media (max-width: 22rem) {
+  .marca-logo-completo { display: none !important; }
+  .marca-icono { display: block !important; }
+}
+
+.pie-logo { display: block; height: 32px; width: auto; margin-bottom: 0.6rem; }
 
 .insignia {
   font-size: 0.8125rem;

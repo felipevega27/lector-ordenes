@@ -6,7 +6,10 @@
   <title>Lector de Órdenes Médicas</title>
   <meta name="description" content="Fotografía tu orden médica: la IA lee los exámenes y te dice cómo prepararte, a qué hora dejar de comer y dónde hacértelos.">
   <meta name="theme-color" content="#1F5EDB">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='2' y='2' width='20' height='20' rx='6' fill='%231F5EDB'/%3E%3Cpath d='M12 7v10M7 12h10' stroke='white' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Caveat:wght@500;700&display=swap" rel="stylesheet">
@@ -39,9 +42,9 @@
 
   <header class="barra">
     <div class="barra-interior">
-      <a class="marca" href="/" aria-label="Lector de Órdenes Médicas, inicio">
-        <svg class="marca-logo" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="6"/><path d="M12 7v10M7 12h10"/></svg>
-        <span>Lector de Órdenes</span>
+      <a class="marca" href="/">
+        <img class="marca-logo-completo" src="/img/logo.svg" alt="Lector de Órdenes Médicas, inicio" width="193" height="40">
+        <img class="marca-icono" src="/icon.svg" alt="" width="40" height="40" aria-hidden="true">
       </a>
       <div class="barra-derecha">
         <span class="insignia">Prototipo académico</span>
@@ -304,6 +307,7 @@
 
   <footer class="pie">
     <div class="pie-interior">
+      <img class="pie-logo" src="/img/logo.svg" alt="Lector de Órdenes Médicas" width="155" height="32">
       <p>Prototipo académico para Aplicaciones de Inteligencia Artificial (Inacap). Usa órdenes de prueba, no órdenes reales de pacientes.</p>
       <p>Lectura con IA mediante Replicate · No reemplaza la indicación de tu médico ni del laboratorio.</p>
     </div>

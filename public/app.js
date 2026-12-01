@@ -365,7 +365,11 @@ function dibujarExamenes() {
           select,
           marca,
         ]),
-        paraQue && crear('p', { class: 'examen-para-que', text: paraQue }),
+        paraQue &&
+          crear('details', { class: 'examen-info' }, [
+            crear('summary', { text: '¿Para qué sirve?' }),
+            crear('p', { class: 'examen-para-que', text: paraQue }),
+          ]),
       ]),
     ]);
     if (ex.manual) check.setAttribute('aria-label', examenPorCodigo(ex.codigo)?.nombre || 'Examen agregado');
@@ -422,12 +426,18 @@ function confirmar() {
         ]),
   );
 
+  // Lista compacta: nombre y muestra; la explicación se despliega al tocar.
   $('lista-confirmados').replaceChildren(
     ...examenes.map((e) =>
       crear('li', {}, [
-        crear('strong', { text: e.nombre }),
-        crear('span', { class: 'muestra', text: `Muestra de ${e.muestra.toLowerCase()}` }),
-        e.paraQue && crear('p', { class: 'para-que', text: e.paraQue }),
+        crear('details', {}, [
+          crear('summary', {}, [
+            crear('strong', { text: e.nombre }),
+            crear('span', { class: 'muestra', text: e.muestra }),
+            icono('abajo'),
+          ]),
+          e.paraQue && crear('p', { class: 'para-que', text: e.paraQue }),
+        ]),
       ]),
     ),
   );
@@ -437,9 +447,9 @@ function confirmar() {
     ...conIndicaciones.map((e) => crear('li', {}, [crear('strong', { text: `${e.nombre}: ` }), e.indicaciones])),
   );
   $('bloque-indicaciones').hidden = conIndicaciones.length === 0;
+  $('chip-indicaciones').hidden = conIndicaciones.length === 0;
 
   dibujarPlan();
-  if (!$('mapa-labs').getAttribute('src')) dibujarMapa();
   mostrarPaso('indicaciones');
 }
 
@@ -510,6 +520,12 @@ function dibujarMapa() {
     : 'Laboratorios clínicos en Santiago Centro, según Google Maps. Revisa el horario y si atienden con tu previsión (Fonasa o Isapre).';
 }
 
+function abrirLaboratorios() {
+  cerrarBurbuja(false);
+  if (!$('mapa-labs').getAttribute('src')) dibujarMapa(); // el mapa se carga solo cuando se pide
+  $('panel-labs').showModal();
+}
+
 function buscarCerca() {
   const aviso = $('aviso-mapa');
   if (!('geolocation' in navigator)) {
@@ -530,6 +546,41 @@ function buscarCerca() {
     },
     { timeout: 10_000, maximumAge: 300_000 },
   );
+}
+
+// ---------- Asistente y botón para volver arriba ----------
+
+const CLAVE_ASISTENTE = 'asistente-visto';
+
+function abrirBurbuja() {
+  $('burbuja').hidden = false;
+  $('boton-asistente').setAttribute('aria-expanded', 'true');
+}
+
+// recordar: si el usuario la cerró, no se vuelve a abrir sola en esta sesión.
+function cerrarBurbuja(recordar = true) {
+  $('burbuja').hidden = true;
+  $('boton-asistente').setAttribute('aria-expanded', 'false');
+  if (recordar) sessionStorage.setItem(CLAVE_ASISTENTE, '1');
+}
+
+function iniciarAsistente() {
+  $('boton-asistente').addEventListener('click', () => ($('burbuja').hidden ? abrirBurbuja() : cerrarBurbuja()));
+  $('cerrar-burbuja').addEventListener('click', () => cerrarBurbuja());
+  $('burbuja-si').addEventListener('click', () => {
+    sessionStorage.setItem(CLAVE_ASISTENTE, '1');
+    abrirLaboratorios();
+  });
+  // Saluda una vez por sesión, unos segundos después de cargar.
+  if (!sessionStorage.getItem(CLAVE_ASISTENTE)) setTimeout(abrirBurbuja, 2500);
+}
+
+function iniciarBotonSubir() {
+  const boton = $('boton-subir');
+  const revisar = () => (boton.hidden = window.scrollY < 500);
+  window.addEventListener('scroll', revisar, { passive: true });
+  boton.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+  revisar();
 }
 
 // ---------- Voz ----------
@@ -600,6 +651,14 @@ function iniciar() {
   $('boton-escuchar').addEventListener('click', escuchar);
   if (!('speechSynthesis' in window)) $('boton-escuchar').hidden = true;
   $('boton-ubicacion').addEventListener('click', buscarCerca);
+  document.querySelectorAll('[data-abrir-labs]').forEach((b) => b.addEventListener('click', abrirLaboratorios));
+  $('cerrar-labs').addEventListener('click', () => $('panel-labs').close());
+  // Cerrar el panel al tocar fuera de él.
+  $('panel-labs').addEventListener('click', (e) => {
+    if (e.target === e.currentTarget) e.currentTarget.close();
+  });
+  iniciarAsistente();
+  iniciarBotonSubir();
 
   // Plan: por defecto, mañana a las 08:00 (horario típico de toma de muestras).
   const manana = new Date();

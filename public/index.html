@@ -30,6 +30,8 @@
       <symbol id="i-volver" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
       <symbol id="i-lupa" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
       <symbol id="i-externo" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></symbol>
+      <symbol id="i-arriba" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+      <symbol id="i-abajo" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
     </defs>
   </svg>
 
@@ -41,7 +43,12 @@
         <svg class="marca-logo" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="6"/><path d="M12 7v10M7 12h10"/></svg>
         <span>Lector de Órdenes</span>
       </a>
-      <span class="insignia">Prototipo académico</span>
+      <div class="barra-derecha">
+        <span class="insignia">Prototipo académico</span>
+        <button type="button" class="boton boton-secundario boton-chico" data-abrir-labs>
+          <svg class="icono" aria-hidden="true"><use href="#i-pin"/></svg>Laboratorios
+        </button>
+      </div>
     </div>
   </header>
 
@@ -161,6 +168,16 @@
         <p class="ayuda">Indicaciones de ejemplo de un prototipo académico. Confírmalas siempre con el laboratorio.</p>
       </div>
 
+      <nav class="subnav" aria-label="Secciones de tu preparación">
+        <a class="chip" href="#ayuno">Ayuno</a>
+        <a class="chip" href="#plan">Mi plan</a>
+        <a class="chip" href="#tarjeta-examenes">Exámenes</a>
+        <a class="chip" href="#bloque-indicaciones" id="chip-indicaciones">Indicaciones</a>
+        <button type="button" class="chip chip-destacado" data-abrir-labs>
+          <svg class="icono" aria-hidden="true"><use href="#i-pin"/></svg>Dónde hacerlos
+        </button>
+      </nav>
+
       <div class="rejilla-preparacion">
         <div class="columna">
           <div class="tarjeta ayuno" id="ayuno"></div>
@@ -197,33 +214,21 @@
         </div>
 
         <div class="columna">
-          <div class="tarjeta">
-            <h3 class="titulo-tarjeta"><svg class="icono" aria-hidden="true"><use href="#i-documento"/></svg>Tus exámenes y para qué sirven</h3>
+          <div class="tarjeta" id="tarjeta-examenes">
+            <h3 class="titulo-tarjeta"><svg class="icono" aria-hidden="true"><use href="#i-documento"/></svg>Tus exámenes</h3>
+            <p class="nota nota-lista">Toca un examen para ver para qué sirve.</p>
             <ul class="confirmados" id="lista-confirmados"></ul>
           </div>
-        </div>
-      </div>
 
-      <div class="tarjeta mapa-tarjeta">
-        <div class="mapa-cabeza">
-          <div>
-            <h3 id="titulo-mapa" class="titulo-tarjeta"><svg class="icono" aria-hidden="true"><use href="#i-pin"/></svg>¿Dónde hacerte los exámenes?</h3>
-            <p class="ayuda" id="texto-mapa">Laboratorios clínicos en Santiago Centro, según Google Maps. Revisa el horario y si atienden con tu previsión (Fonasa o Isapre).</p>
-          </div>
-          <div class="acciones mapa-acciones">
-            <button type="button" class="boton boton-secundario" id="boton-ubicacion">
-              <svg class="icono" aria-hidden="true"><use href="#i-pin"/></svg>Buscar cerca de mí
-            </button>
-            <a class="boton boton-texto" id="enlace-mapa" href="#" target="_blank" rel="noopener">
-              Abrir en Google Maps<svg class="icono" aria-hidden="true"><use href="#i-externo"/></svg>
-            </a>
+          <div class="tarjeta tarjeta-labs">
+            <span class="beneficio-icono"><svg class="icono" aria-hidden="true"><use href="#i-pin"/></svg></span>
+            <div>
+              <h3 class="titulo-tarjeta">¿Dónde hacerte los exámenes?</h3>
+              <p class="ayuda">Laboratorios clínicos en Santiago Centro o cerca de ti.</p>
+              <button type="button" class="boton boton-principal boton-chico" data-abrir-labs>Ver laboratorios</button>
+            </div>
           </div>
         </div>
-        <p class="aviso-plan" id="aviso-mapa" role="status" hidden></p>
-        <div class="mapa">
-          <iframe id="mapa-labs" title="Mapa de laboratorios clínicos" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
-        </div>
-        <p class="nota">Tu ubicación no se envía a nuestro servidor: solo se usa para centrar el mapa de Google.</p>
       </div>
 
       <div class="acciones acciones-paso">
@@ -237,6 +242,65 @@
       </div>
     </section>
   </main>
+
+  <!-- Panel de laboratorios: se abre desde la barra, el paso 3 o el asistente -->
+  <dialog class="panel" id="panel-labs" aria-labelledby="titulo-mapa">
+    <div class="panel-cabeza">
+      <div>
+        <h2 id="titulo-mapa" class="titulo-tarjeta"><svg class="icono" aria-hidden="true"><use href="#i-pin"/></svg>¿Dónde hacerte los exámenes?</h2>
+        <p class="ayuda" id="texto-mapa">Laboratorios clínicos en Santiago Centro, según Google Maps. Revisa el horario y si atienden con tu previsión (Fonasa o Isapre).</p>
+      </div>
+      <button type="button" class="boton-cerrar" id="cerrar-labs" aria-label="Cerrar">
+        <svg class="icono" aria-hidden="true"><use href="#i-x"/></svg>
+      </button>
+    </div>
+    <div class="panel-cuerpo">
+      <div class="acciones mapa-acciones">
+        <button type="button" class="boton boton-principal" id="boton-ubicacion">
+          <svg class="icono" aria-hidden="true"><use href="#i-pin"/></svg>Buscar cerca de mí
+        </button>
+        <a class="boton boton-secundario" id="enlace-mapa" href="#" target="_blank" rel="noopener">
+          Abrir en Google Maps<svg class="icono" aria-hidden="true"><use href="#i-externo"/></svg>
+        </a>
+      </div>
+      <p class="aviso-plan" id="aviso-mapa" role="status" hidden></p>
+      <div class="mapa">
+        <iframe id="mapa-labs" title="Mapa de laboratorios clínicos" referrerpolicy="no-referrer-when-downgrade"></iframe>
+      </div>
+      <p class="nota">Tu ubicación no se envía a nuestro servidor: solo se usa para centrar el mapa de Google. Lleva tu orden médica y tu carnet.</p>
+    </div>
+  </dialog>
+
+  <!-- Botones flotantes: volver arriba y asistente -->
+  <div class="flotantes">
+    <button type="button" class="boton-flotante" id="boton-subir" aria-label="Volver arriba" hidden>
+      <svg class="icono" aria-hidden="true"><use href="#i-arriba"/></svg>
+    </button>
+    <div class="asistente">
+      <div class="burbuja" id="burbuja" role="region" aria-label="Asistente" hidden>
+        <button type="button" class="burbuja-cerrar" id="cerrar-burbuja" aria-label="Cerrar el mensaje del asistente">
+          <svg class="icono" aria-hidden="true"><use href="#i-x"/></svg>
+        </button>
+        <p class="burbuja-titulo">¡Hola! 👋</p>
+        <p>¿Te ayudo a buscar dónde hacerte los exámenes?</p>
+        <button type="button" class="boton boton-principal boton-chico" id="burbuja-si">
+          <svg class="icono" aria-hidden="true"><use href="#i-pin"/></svg>Sí, buscar laboratorios
+        </button>
+      </div>
+      <button type="button" class="boton-asistente" id="boton-asistente" aria-controls="burbuja" aria-expanded="false" aria-label="Asistente: buscar laboratorios">
+        <svg class="monito" viewBox="0 0 64 64" aria-hidden="true">
+          <circle cx="32" cy="35" r="21" fill="#FFFFFF"/>
+          <rect x="21" y="7" width="22" height="10" rx="4" fill="#FFFFFF" stroke="#C9D6E8" stroke-width="1.5"/>
+          <path d="M32 9v6M29 12h6" stroke="#E5484D" stroke-width="2.4" stroke-linecap="round"/>
+          <circle cx="24.5" cy="33" r="3.2" fill="#142033"/>
+          <circle cx="39.5" cy="33" r="3.2" fill="#142033"/>
+          <circle cx="19.5" cy="40" r="3" fill="#FFC2C2"/>
+          <circle cx="44.5" cy="40" r="3" fill="#FFC2C2"/>
+          <path d="M24 42c4.5 4.5 11.5 4.5 16 0" fill="none" stroke="#142033" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </div>
+  </div>
 
   <footer class="pie">
     <div class="pie-interior">

@@ -648,12 +648,28 @@ input:hover { border-color: var(--primario); }
   gap: 0.9rem;
 }
 
-.confirmados li {
-  padding-left: 1.1rem;
-  border-left: 3px solid var(--primario-suave);
+/* Exámenes plegables: solo nombre y muestra; la explicación se abre al tocar. */
+.confirmados { gap: 0; }
+.confirmados li { border-top: 1px solid var(--borde); }
+.confirmados li:first-child { border-top: 0; }
+
+.confirmados summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.6rem;
+  padding: 0.7rem 0.25rem;
+  border-radius: 8px;
 }
-.confirmados li strong { display: block; }
-.confirmados .muestra {
+.confirmados summary::-webkit-details-marker { display: none; }
+.confirmados summary:hover { background: var(--superficie-2); }
+.confirmados summary strong { flex: 1 1 10rem; }
+.confirmados summary .icono { color: var(--texto-suave); transition: transform 0.2s; }
+.confirmados details[open] summary .icono { transform: rotate(180deg); }
+
+.muestra {
   display: inline-block;
   font-size: 0.8125rem;
   font-weight: 700;
@@ -661,10 +677,69 @@ input:hover { border-color: var(--primario); }
   background: var(--primario-suave);
   padding: 0.1rem 0.55rem;
   border-radius: 999px;
-  margin-top: 0.2rem;
 }
 
-.para-que { margin: 0.35rem 0 0; font-size: 0.9375rem; color: var(--texto-suave); }
+.para-que { margin: 0 0 0.8rem; padding: 0 0.25rem; font-size: 0.9375rem; color: var(--texto-suave); }
+
+.nota-lista { margin: -0.5rem 0 0.5rem; }
+
+/* "¿Para qué sirve?" plegable en la revisión */
+.examen-info summary {
+  cursor: pointer;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--primario-oscuro);
+  width: fit-content;
+}
+.examen-info .examen-para-que { margin-top: 0.3rem; }
+
+/* Menú de secciones del paso 3 */
+.subnav {
+  position: sticky;
+  top: 4rem;
+  z-index: 4;
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding: 0.6rem 0.1rem;
+  margin: -0.5rem 0 1rem;
+  background: rgba(243, 246, 250, 0.94);
+  backdrop-filter: blur(6px);
+  scrollbar-width: none;
+}
+.subnav::-webkit-scrollbar { display: none; }
+
+.chip {
+  font: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  white-space: nowrap;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--texto);
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: 999px;
+  padding: 0.45rem 0.95rem;
+  text-decoration: none;
+  cursor: pointer;
+}
+.chip:hover { border-color: var(--primario); color: var(--primario-oscuro); }
+.chip-destacado { background: var(--primario); border-color: var(--primario); color: #fff; }
+.chip-destacado:hover { background: var(--primario-oscuro); color: #fff; }
+
+/* Al saltar a una sección, que no quede tapada por la barra y el menú. */
+#ayuno,
+#plan,
+#tarjeta-examenes,
+#bloque-indicaciones { scroll-margin-top: 8.5rem; }
+
+html { scroll-behavior: smooth; }
+
+.tarjeta-labs { display: flex; gap: 1rem; align-items: flex-start; }
+.tarjeta-labs .titulo-tarjeta { margin-bottom: 0.25rem; }
+.tarjeta-labs .ayuda { margin-bottom: 0.9rem; }
 
 .indicaciones li {
   padding: 0.75rem 1rem;
@@ -710,17 +785,48 @@ input:hover { border-color: var(--primario); }
 
 .plan .acciones + .nota { margin-top: 0.75rem; }
 
-/* Mapa de laboratorios */
-.mapa-tarjeta { margin-top: 1.25rem; }
+/* ---------- Panel de laboratorios (diálogo) ---------- */
 
-.mapa-cabeza {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: 0.5rem 1.5rem;
+.barra-derecha { display: flex; align-items: center; gap: 0.75rem; }
+@media (max-width: 34rem) { .insignia { display: none; } }
+
+.panel {
+  width: min(100% - 2rem, 58rem);
+  max-height: calc(100dvh - 2rem);
+  border: 0;
+  border-radius: var(--radio);
+  padding: 0;
+  color: var(--texto);
+  box-shadow: 0 24px 60px -12px rgba(20, 32, 51, 0.45);
 }
-.mapa-cabeza .titulo-tarjeta { margin-bottom: 0.4rem; }
+.panel::backdrop { background: rgba(20, 32, 51, 0.55); }
+.panel[open] { display: flex; flex-direction: column; }
+
+.panel-cabeza {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 1.25rem 1.5rem 1rem;
+  border-bottom: 1px solid var(--borde);
+}
+.panel-cabeza .titulo-tarjeta { font-size: 1.25rem; margin-bottom: 0.3rem; }
+.panel-cuerpo { padding: 1rem 1.5rem 1.5rem; overflow: auto; }
+
+.boton-cerrar {
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: none;
+  border-radius: 50%;
+  border: 1px solid var(--borde);
+  background: var(--superficie);
+  color: var(--texto);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.boton-cerrar:hover { background: var(--superficie-2); }
+
 .mapa-acciones { margin-top: 0; }
 
 .mapa {
@@ -729,10 +835,98 @@ input:hover { border-color: var(--primario); }
   overflow: hidden;
   border: 1px solid var(--borde);
   background: #E5EAF0;
-  aspect-ratio: 16 / 9;
-  min-height: 18rem;
+  height: min(58vh, 32rem);
 }
 .mapa iframe { width: 100%; height: 100%; border: 0; display: block; }
+
+@media (max-width: 40rem) {
+  .panel { width: 100%; max-width: 100%; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; }
+  .panel-cuerpo { flex: 1; display: flex; flex-direction: column; }
+  .mapa { flex: 1; height: auto; min-height: 16rem; }
+}
+
+/* ---------- Botones flotantes y asistente ---------- */
+
+.flotantes {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.75rem;
+  pointer-events: none;
+}
+.flotantes > * { pointer-events: auto; }
+
+.boton-flotante {
+  width: 3rem;
+  height: 3rem;
+  margin-right: 0.4rem;
+  border-radius: 50%;
+  border: 1px solid var(--borde);
+  background: var(--superficie);
+  color: var(--primario);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: var(--sombra);
+}
+.boton-flotante:hover { background: var(--primario-suave); }
+
+.asistente { display: flex; flex-direction: column; align-items: flex-end; gap: 0.6rem; }
+
+.boton-asistente {
+  width: 3.9rem;
+  height: 3.9rem;
+  border-radius: 50%;
+  border: 3px solid #fff;
+  background: var(--primario);
+  cursor: pointer;
+  padding: 0.35rem;
+  box-shadow: 0 8px 24px -6px rgba(31, 94, 219, 0.6);
+  transition: transform 0.15s;
+}
+.boton-asistente:hover { transform: scale(1.06); }
+.monito { width: 100%; height: 100%; display: block; }
+
+.burbuja {
+  position: relative;
+  width: min(18.5rem, calc(100vw - 2rem));
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: 18px 18px 4px 18px;
+  padding: 1rem 1.1rem 1.1rem;
+  box-shadow: 0 16px 40px -12px rgba(20, 32, 51, 0.35);
+  animation: aparecer 0.3s ease-out;
+}
+.burbuja p { margin: 0 0 0.75rem; padding-right: 1.5rem; }
+.burbuja-titulo { font-weight: 700; font-size: 1.0625rem; margin-bottom: 0.2rem !important; }
+
+.burbuja-cerrar {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--texto-suave);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.burbuja-cerrar:hover { background: var(--superficie-2); }
+
+@keyframes aparecer {
+  from { opacity: 0; transform: translateY(8px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Que los botones flotantes no tapen el final de la página */
+.pie { padding-bottom: 6rem; }
 
 /* ---------- Pie ---------- */
 
@@ -746,6 +940,8 @@ input:hover { border-color: var(--primario); }
 .pie p { margin: 0.2rem 0; }
 
 @media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .burbuja { animation: none; }
   .leyendo .miniatura::after { animation: none; top: 50%; }
   .estado-lista li.activa::before { animation: none; border-right-color: var(--primario); }
 }

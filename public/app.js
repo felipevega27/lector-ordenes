@@ -5,16 +5,19 @@ import { calcularPlan, pasosDelPlan, textoCompartir, crearIcs, formatoDia, forma
 const INTERVALO_CONSULTA_MS = 1500;
 const ESPERA_MAXIMA_MS = 90_000;
 const LADO_MAXIMO_PX = 1600;
-const LARGO_MAXIMO_DATA_URL = 1_300_000; // margen bajo el límite de 1 MB recomendado por Replicate
+const MAXIMO_FOTOS = 3;
+const LARGO_MAXIMO_FOTO = 1_300_000;  // margen bajo el límite de 1 MB recomendado por Replicate
+const LARGO_MAXIMO_TOTAL = 3_900_000; // margen bajo el límite de 4,5 MB por solicitud de Vercel
 
 const $ = (id) => document.getElementById(id);
 
 const estado = {
   catalogo: [],
-  archivo: null,
-  urlPrevia: null,
+  fotos: [],    // { archivo, url } — una por página de la orden
   examenes: [], // { textoOriginal, interpretacion, confianza, codigo, incluido, manual }
   intento: 0,   // permite ignorar respuestas de una lectura anterior
+  restantes: null,
+  ubicacion: null,
 };
 
 // ---------- Utilidades ----------
@@ -35,6 +38,18 @@ function crear(etiqueta, props = {}, hijos = []) {
   }
   for (const h of [].concat(hijos)) if (h) el.append(h);
   return el;
+}
+
+// Ícono del sprite definido en index.html.
+function icono(nombre) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('class', 'icono');
+  svg.setAttribute('aria-hidden', 'true');
+  const uso = document.createElementNS(ns, 'use');
+  uso.setAttribute('href', `#i-${nombre}`);
+  svg.append(uso);
+  return svg;
 }
 
 // Error con mensaje para el usuario.
@@ -77,12 +92,12 @@ function mostrarPaso(paso) {
   const titulo = { foto: null, revision: 'titulo-revision', indicaciones: 'titulo-indicaciones' }[paso];
   if (titulo) {
     $(titulo).setAttribute('tabindex', '-1');
-    $(titulo).focus();
+    $(titulo).focus({ preventScroll: true });
   }
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-// ---------- Paso 1: foto ----------
+// ---------- Paso 1: fotos ----------
 
 function mostrarError(mensaje) {
   $('error-texto').textContent = mensaje;
@@ -99,6 +114,7 @@ function ocultarError() {
 function bloquear(si) {
   $('boton-leer').disabled = si;
   $('boton-cambiar').disabled = si;
+  document.querySelectorAll('.miniatura-quitar').forEach((b) => (b.disabled = si));
 }
 
 function marcarEtapa(etapa, segundos) {
@@ -113,31 +129,67 @@ function marcarEtapa(etapa, segundos) {
   $('segundos').textContent = etapa === 'leyendo' && segundos ? `(${segundos} s)` : '';
 }
 
-function elegirArchivo(archivo) {
-  if (!archivo) return;
-  if (!archivo.type.startsWith('image/')) {
-    mostrarError('El archivo no es una imagen. Elige una foto de la orden.');
+function agregarFotos(archivos) {
+  const lista = [...(archivos || [])];
+  if (lista.length === 0) return;
+  ocultarError();
+
+  if (lista.some((a) => !a.type.startsWith('image/'))) {
+    mostrarError('Uno de los archivos no es una imagen. Elige fotos de la orden.');
     return;
   }
-  ocultarError();
-  estado.archivo = archivo;
-  if (estado.urlPrevia) URL.revokeObjectURL(estado.urlPrevia);
-  estado.urlPrevia = URL.createObjectURL(archivo);
-  $('imagen-previa').src = estado.urlPrevia;
-  $('hoja-vacia').hidden = true;
-  $('vista-previa').hidden = false;
-  $('acciones-foto').hidden = false;
-  $('estado').hidden = true;
+  const espacio = MAXIMO_FOTOS - estado.fotos.length;
+  if (lista.length > espacio) {
+    mostrarError(`Puedes subir hasta ${MAXIMO_FOTOS} fotos por orden. Se agregaron solo las primeras.`);
+  }
+  for (const archivo of lista.slice(0, Math.max(0, espacio))) {
+    estado.fotos.push({ archivo, url: URL.createObjectURL(archivo) });
+  }
+  dibujarFotos();
   $('boton-leer').focus();
 }
 
+function quitarFoto(indice) {
+  const [foto] = estado.fotos.splice(indice, 1);
+  if (foto) URL.revokeObjectURL(foto.url);
+  ocultarError();
+  dibujarFotos();
+}
+
+function dibujarFotos() {
+  const hay = estado.fotos.length > 0;
+  $('hoja-vacia').hidden = hay;
+  $('vista-previa').hidden = !hay;
+  $('acciones-foto').hidden = !hay;
+  $('estado').hidden = true;
+  $('boton-cambiar').hidden = estado.fotos.length >= MAXIMO_FOTOS;
+
+  const n = estado.fotos.length;
+  $('contador-fotos').textContent = `${n} de ${MAXIMO_FOTOS} ${n === 1 ? 'foto' : 'fotos'}`;
+
+  $('miniaturas').replaceChildren(
+    ...estado.fotos.map((foto, i) =>
+      crear('li', { class: 'miniatura' }, [
+        crear('img', { src: foto.url, alt: `Página ${i + 1} de la orden` }),
+        crear('span', { class: 'miniatura-etiqueta', text: `Página ${i + 1}` }),
+        crear('button', {
+          type: 'button',
+          class: 'miniatura-quitar',
+          'aria-label': `Quitar la página ${i + 1}`,
+          onclick: () => quitarFoto(i),
+        }, [icono('x')]),
+      ]),
+    ),
+  );
+}
+
 // Reduce la foto antes de enviarla: menos datos, más rápido y más barato.
-async function comprimir(archivo) {
+async function comprimir(archivo, largoMaximo) {
   let bitmap;
   try {
     bitmap = await createImageBitmap(archivo);
   } catch {
-    throw new ErrorUsuario('No se pudo abrir la imagen. Prueba con una foto JPG o PNG.');
+    throw new ErrorUsuario('No se pudo abrir una de las fotos. Prueba con imágenes JPG o PNG.');
   }
   const escala = Math.min(1, LADO_MAXIMO_PX / Math.max(bitmap.width, bitmap.height));
   const lienzo = document.createElement('canvas');
@@ -146,29 +198,33 @@ async function comprimir(archivo) {
   lienzo.getContext('2d').drawImage(bitmap, 0, 0, lienzo.width, lienzo.height);
   bitmap.close?.();
 
-  for (const calidad of [0.85, 0.75, 0.65, 0.5]) {
+  for (const calidad of [0.85, 0.75, 0.65, 0.5, 0.4]) {
     const dataUrl = lienzo.toDataURL('image/jpeg', calidad);
-    if (dataUrl.length <= LARGO_MAXIMO_DATA_URL) return dataUrl;
+    if (dataUrl.length <= largoMaximo) return dataUrl;
   }
-  throw new ErrorUsuario('La imagen sigue siendo muy grande después de comprimirla. Prueba con otra foto.');
+  throw new ErrorUsuario('Una foto sigue siendo muy grande después de comprimirla. Prueba con otra.');
 }
 
 async function leerOrden() {
-  if (!estado.archivo) return;
+  if (estado.fotos.length === 0) return;
   const intento = ++estado.intento;
   ocultarError();
   bloquear(true);
 
   try {
     marcarEtapa('preparando');
-    const imagen = await comprimir(estado.archivo);
+    // Con varias fotos, cada una se comprime más para no pasar el límite total.
+    const largo = Math.min(LARGO_MAXIMO_FOTO, Math.floor(LARGO_MAXIMO_TOTAL / estado.fotos.length));
+    const imagenes = [];
+    for (const foto of estado.fotos) imagenes.push(await comprimir(foto.archivo, largo));
 
     marcarEtapa('enviando');
-    const { id } = await pedirJson('/api/leer-orden', {
+    const { id, restantes } = await pedirJson('/api/leer-orden', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ imagen }),
+      body: JSON.stringify({ imagenes }),
     });
+    estado.restantes = restantes ?? null;
 
     $('hoja').classList.add('leyendo');
     const inicio = Date.now();
@@ -214,20 +270,15 @@ async function leerOrden() {
 
 function reiniciar() {
   estado.intento++;
-  estado.archivo = null;
+  for (const foto of estado.fotos) URL.revokeObjectURL(foto.url);
+  estado.fotos = [];
   estado.examenes = [];
-  if (estado.urlPrevia) URL.revokeObjectURL(estado.urlPrevia);
-  estado.urlPrevia = null;
   $('archivo').value = '';
-  $('imagen-previa').removeAttribute('src');
   $('hoja').classList.remove('leyendo');
-  $('hoja-vacia').hidden = false;
-  $('vista-previa').hidden = true;
-  $('acciones-foto').hidden = true;
-  $('estado').hidden = true;
+  dibujarFotos();
   ocultarError();
   bloquear(false);
-  window.speechSynthesis?.cancel();
+  detenerVoz();
   mostrarPaso('foto');
 }
 
@@ -246,8 +297,10 @@ function mostrarRevision(resultado) {
   aviso.replaceChildren(...avisos.map((t) => crear('p', { text: t })));
   aviso.hidden = avisos.length === 0;
 
-  const seg = resultado.segundos ? `, ${resultado.segundos.toFixed(1)} s de procesamiento` : '';
-  $('pie-tecnico').textContent = `Leído con ${resultado.modelo}${seg}.`;
+  const partes = [`Leído con ${resultado.modelo}`];
+  if (resultado.segundos) partes.push(`${resultado.segundos.toFixed(1)} s de procesamiento`);
+  if (estado.restantes != null) partes.push(`te quedan ${estado.restantes} lecturas en esta hora`);
+  $('pie-tecnico').textContent = `${partes.join(' · ')}.`;
 
   dibujarExamenes();
   mostrarPaso('revision');
@@ -289,11 +342,11 @@ function dibujarExamenes() {
           dibujarExamenes();
         },
       },
-      opciones(ex.codigo),
+      opcionesCatalogo(ex.codigo, 'Sin coincidencia'),
     );
 
     let marca;
-    if (!ex.codigo) marca = crear('span', { class: 'marca marca-revisar', text: 'No está en el catálogo, elige el examen' });
+    if (!ex.codigo) marca = crear('span', { class: 'marca marca-revisar', text: 'No está en el catálogo: elige el examen' });
     else if (ex.manual) marca = crear('span', { class: 'marca marca-media', text: 'Agregado a mano' });
     else marca = crear('span', { class: `marca marca-${ex.confianza}`, text: `Confianza ${ex.confianza}` });
 
@@ -318,10 +371,6 @@ function dibujarExamenes() {
     if (ex.manual) check.setAttribute('aria-label', examenPorCodigo(ex.codigo)?.nombre || 'Examen agregado');
     lista.append(item);
   });
-
-  function opciones(codigo) {
-    return opcionesCatalogo(codigo, 'Sin coincidencia');
-  }
 }
 
 function agregarManual() {
@@ -337,7 +386,7 @@ function agregarManual() {
   dibujarExamenes();
 }
 
-// ---------- Paso 3: indicaciones ----------
+// ---------- Paso 3: preparación ----------
 
 function confirmados() {
   const vistos = new Set();
@@ -361,17 +410,15 @@ function confirmar() {
   const ayuno = $('ayuno');
   ayuno.classList.toggle('sin-ayuno', maximo.ayunoHoras === 0);
   ayuno.replaceChildren(
+    crear('span', { class: 'ayuno-etiqueta' }, [icono('reloj'), 'Ayuno']),
     ...(maximo.ayunoHoras === 0
       ? [
           crear('span', { class: 'ayuno-horas', text: 'Sin ayuno' }),
           crear('span', { class: 'ayuno-texto', text: 'Ninguno de estos exámenes requiere ayuno.' }),
         ]
       : [
-          crear('span', { class: 'ayuno-horas', text: `${maximo.ayunoHoras} horas de ayuno` }),
-          crear('span', {
-            class: 'ayuno-texto',
-            text: `Lo exige ${maximo.nombre}. Durante el ayuno puedes tomar agua.`,
-          }),
+          crear('span', { class: 'ayuno-horas', text: `${maximo.ayunoHoras} horas` }),
+          crear('span', { class: 'ayuno-texto', text: `Lo exige ${maximo.nombre}. Durante el ayuno puedes tomar agua.` }),
         ]),
   );
 
@@ -379,7 +426,7 @@ function confirmar() {
     ...examenes.map((e) =>
       crear('li', {}, [
         crear('strong', { text: e.nombre }),
-        crear('span', { text: `, muestra de ${e.muestra.toLowerCase()}` }),
+        crear('span', { class: 'muestra', text: `Muestra de ${e.muestra.toLowerCase()}` }),
         e.paraQue && crear('p', { class: 'para-que', text: e.paraQue }),
       ]),
     ),
@@ -392,6 +439,7 @@ function confirmar() {
   $('bloque-indicaciones').hidden = conIndicaciones.length === 0;
 
   dibujarPlan();
+  if (!$('mapa-labs').getAttribute('src')) dibujarMapa();
   mostrarPaso('indicaciones');
 }
 
@@ -445,6 +493,47 @@ function descargarCalendario() {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
+// ---------- Mapa de laboratorios ----------
+// Se usa el mapa de Google (sin clave de API): muestra lugares reales y actualizados,
+// en vez de una lista escrita a mano que podría quedar desactualizada.
+
+function dibujarMapa() {
+  const u = estado.ubicacion;
+  const consulta = u ? 'laboratorio clínico' : 'laboratorio clínico, Santiago Centro, Chile';
+  const centro = u ? `&ll=${u.lat},${u.lng}` : '';
+  $('mapa-labs').src = `https://maps.google.com/maps?q=${encodeURIComponent(consulta)}${centro}&z=15&output=embed`;
+  $('enlace-mapa').href = u
+    ? `https://www.google.com/maps/search/${encodeURIComponent('laboratorio clínico')}/@${u.lat},${u.lng},15z`
+    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('laboratorio clínico Santiago Centro')}`;
+  $('texto-mapa').textContent = u
+    ? 'Laboratorios clínicos cerca de tu ubicación, según Google Maps. Revisa el horario y si atienden con tu previsión (Fonasa o Isapre).'
+    : 'Laboratorios clínicos en Santiago Centro, según Google Maps. Revisa el horario y si atienden con tu previsión (Fonasa o Isapre).';
+}
+
+function buscarCerca() {
+  const aviso = $('aviso-mapa');
+  if (!('geolocation' in navigator)) {
+    aviso.textContent = 'Tu navegador no permite obtener la ubicación. Mostramos Santiago Centro.';
+    aviso.hidden = false;
+    return;
+  }
+  aviso.textContent = 'Buscando tu ubicación…';
+  aviso.hidden = false;
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      estado.ubicacion = { lat: pos.coords.latitude.toFixed(5), lng: pos.coords.longitude.toFixed(5) };
+      aviso.hidden = true;
+      dibujarMapa();
+    },
+    () => {
+      aviso.textContent = 'No pudimos obtener tu ubicación (revisa el permiso del navegador). Mostramos Santiago Centro.';
+    },
+    { timeout: 10_000, maximumAge: 300_000 },
+  );
+}
+
+// ---------- Voz ----------
+
 function textoParaVoz() {
   const examenes = confirmados();
   const max = Math.max(...examenes.map((e) => e.ayunoHoras));
@@ -460,19 +549,23 @@ function textoParaVoz() {
   return partes.join(' ');
 }
 
+function detenerVoz() {
+  window.speechSynthesis?.cancel();
+  $('texto-escuchar').textContent = 'Escuchar indicaciones';
+}
+
 function escuchar() {
   const voz = window.speechSynthesis;
   if (!voz) return;
   if (voz.speaking) {
-    voz.cancel();
-    $('boton-escuchar').textContent = 'Escuchar indicaciones';
+    detenerVoz();
     return;
   }
   const frase = new SpeechSynthesisUtterance(textoParaVoz());
   frase.lang = 'es-CL';
   frase.rate = 0.95;
-  frase.onend = frase.onerror = () => ($('boton-escuchar').textContent = 'Escuchar indicaciones');
-  $('boton-escuchar').textContent = 'Detener audio';
+  frase.onend = frase.onerror = () => ($('texto-escuchar').textContent = 'Escuchar indicaciones');
+  $('texto-escuchar').textContent = 'Detener audio';
   voz.speak(frase);
 }
 
@@ -483,26 +576,30 @@ async function cargarCatalogo() {
     const { catalogo } = await pedirJson('/api/catalogo');
     estado.catalogo = catalogo;
     $('selector-agregar').replaceChildren(...opcionesCatalogo(null, 'Elige un examen'));
-  } catch (e) {
+  } catch {
     mostrarError('No se pudo cargar el catálogo de exámenes. Recarga la página.');
   }
 }
 
 function iniciar() {
-  $('archivo').addEventListener('change', (e) => elegirArchivo(e.target.files[0]));
+  $('archivo').addEventListener('change', (e) => {
+    agregarFotos(e.target.files);
+    e.target.value = ''; // permite volver a elegir la misma foto
+  });
   $('boton-cambiar').addEventListener('click', () => $('archivo').click());
   $('boton-leer').addEventListener('click', leerOrden);
-  $('boton-reintentar').addEventListener('click', () => (estado.archivo ? leerOrden() : reiniciar()));
+  $('boton-reintentar').addEventListener('click', () => (estado.fotos.length ? leerOrden() : reiniciar()));
   $('boton-agregar').addEventListener('click', agregarManual);
   $('boton-confirmar').addEventListener('click', confirmar);
   $('boton-volver').addEventListener('click', reiniciar);
   $('boton-nueva').addEventListener('click', reiniciar);
   $('boton-editar').addEventListener('click', () => {
-    window.speechSynthesis?.cancel();
+    detenerVoz();
     mostrarPaso('revision');
   });
   $('boton-escuchar').addEventListener('click', escuchar);
   if (!('speechSynthesis' in window)) $('boton-escuchar').hidden = true;
+  $('boton-ubicacion').addEventListener('click', buscarCerca);
 
   // Plan: por defecto, mañana a las 08:00 (horario típico de toma de muestras).
   const manana = new Date();
@@ -513,12 +610,17 @@ function iniciar() {
   $('hora-toma').addEventListener('input', dibujarPlan);
   $('boton-calendario').addEventListener('click', descargarCalendario);
 
-  // Arrastrar y soltar una foto sobre la hoja (en computador).
-  const hoja = $('hoja');
-  hoja.addEventListener('dragover', (e) => e.preventDefault());
-  hoja.addEventListener('drop', (e) => {
+  // Arrastrar y soltar fotos sobre la tarjeta (en computador).
+  const zona = $('hoja');
+  zona.addEventListener('dragover', (e) => {
     e.preventDefault();
-    elegirArchivo(e.dataTransfer.files[0]);
+    zona.classList.add('arrastrando');
+  });
+  zona.addEventListener('dragleave', () => zona.classList.remove('arrastrando'));
+  zona.addEventListener('drop', (e) => {
+    e.preventDefault();
+    zona.classList.remove('arrastrando');
+    agregarFotos(e.dataTransfer.files);
   });
 
   cargarCatalogo();

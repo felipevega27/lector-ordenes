@@ -32,6 +32,9 @@ Navegador (public/)                 Servidor (api/, Vercel)                Repli
 
 - **Plan de ayuno con hora exacta.** En vez de "12 horas de ayuno", la app dice "última comida antes de las 20:00 del martes". Genera un archivo de calendario con dos alarmas (última comida y toma de muestra) y un mensaje listo para WhatsApp, por ejemplo para avisarle a un familiar. Se calcula en el navegador, sin costo de IA (`public/plan.js`).
 - **¿Para qué sirve cada examen?** Cada examen del catálogo trae una explicación corta en lenguaje simple. La escribe el equipo, no la IA, para no inventar información médica, y nunca interpreta resultados.
+- **Órdenes de varias páginas.** Se pueden subir hasta 3 fotos; el modelo las lee como una sola orden y no repite exámenes.
+- **¿Dónde hacerte los exámenes?** Mapa de Google con laboratorios clínicos en Santiago Centro, o cerca de la ubicación del usuario. Se usa el mapa en vez de una lista escrita a mano porque muestra lugares reales y actualizados (dirección, horario, reseñas). La ubicación no pasa por nuestro servidor.
+- **Límite de lecturas.** Máximo 10 lecturas por hora por usuario (variable `LECTURAS_POR_HORA`), para que nadie gaste todo el saldo de Replicate. El conteo vive en la memoria del servidor, así que en Vercel es aproximado; para un límite exacto se usaría una base de datos compartida como Redis.
 
 El token de Replicate **solo existe en el servidor** (variable de entorno). El navegador nunca lo ve.
 
@@ -47,10 +50,11 @@ lib/
   prompt.js       instrucciones al modelo (formato JSON y reglas de privacidad)
   cruce.js        normalización y búsqueda en el catálogo (alias y tolerancia a errores)
   catalogo.js     exámenes, alias, ayuno, indicaciones y explicación simple (datos de ejemplo)
+  limite.js       límite de lecturas por hora por usuario
   http.js         respuesta de errores sin filtrar detalles internos
 public/           interfaz (HTML, CSS y JS sin frameworks)
   plan.js         plan del día: hora de la última comida, calendario .ics y texto para WhatsApp
-test/             pruebas del cruce con el catálogo y del plan
+test/             pruebas del cruce con el catálogo, del plan y del límite (18 en total)
 dev-server.js     servidor local que imita a Vercel
 ```
 
@@ -107,6 +111,9 @@ Para la presentación conviene mostrar la comparación: la misma orden leída co
 | Examen leído que no está en el catálogo | Marcado como "No está en el catálogo" para elegirlo a mano |
 | Cortes de red durante la espera | Hasta 3 reintentos antes de mostrar el error |
 | La lectura tarda más de 90 segundos | Se detiene y se ofrece reintentar |
+| Más de 10 lecturas en una hora | "Alcanzaste el máximo… podrás leer otra orden en N min" |
+| Más de 3 fotos o fotos demasiado grandes | Se avisa y se agregan solo las permitidas |
+| No se puede obtener la ubicación | Se muestra el mapa de Santiago Centro |
 
 ## Costos de operación (estimación)
 
@@ -118,5 +125,7 @@ Antes de la presentación, verifiquen el costo real en el panel de Replicate des
 
 - La lectura puede equivocarse con letra muy difícil, por eso **siempre confirma una persona**.
 - El catálogo, las horas de ayuno y las indicaciones son datos de ejemplo y deben validarse con el laboratorio.
-- La consulta del estado es por *polling*. En producción convendría usar los *webhooks* de Replicate.
-- Mejoras: limitar la cantidad de solicitudes por usuario, integrarse con el sistema del laboratorio, agendar la toma de muestras y leer órdenes de varias páginas.
+- La consulta del estado es por *polling*. En producción convendría usar los *webhooks* de Replicate, pero requieren una base de datos para guardar el resultado.
+- El límite de lecturas vive en la memoria del servidor: es aproximado si Vercel levanta varias instancias.
+- Ya implementado a partir de la primera versión: límite de lecturas por usuario, órdenes de varias páginas y mapa de laboratorios.
+- Mejoras futuras: integrarse con el sistema de un laboratorio real, agendar la hora de toma de muestra y leer los resultados de los exámenes (sin diagnosticar).

@@ -3,134 +3,246 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Lector de órdenes médicas</title>
-  <meta name="description" content="Fotografía una orden médica y obtén la lista de exámenes y su preparación.">
+  <title>Lector de Órdenes Médicas</title>
+  <meta name="description" content="Fotografía tu orden médica: la IA lee los exámenes y te dice cómo prepararte, a qué hora dejar de comer y dónde hacértelos.">
+  <meta name="theme-color" content="#1F5EDB">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='2' y='2' width='20' height='20' rx='6' fill='%231F5EDB'/%3E%3Cpath d='M12 7v10M7 12h10' stroke='white' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Caveat:wght@500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
+  <!-- Íconos (se reutilizan con <use href="#i-...">) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-camara" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+      <symbol id="i-documento" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h4"/></symbol>
+      <symbol id="i-reloj" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+      <symbol id="i-calendario" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+      <symbol id="i-mensaje" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></symbol>
+      <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+      <symbol id="i-parlante" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></symbol>
+      <symbol id="i-escudo" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></symbol>
+      <symbol id="i-mas" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+      <symbol id="i-volver" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+      <symbol id="i-lupa" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
+      <symbol id="i-externo" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></symbol>
+    </defs>
+  </svg>
+
   <a class="saltar" href="#principal">Ir al contenido</a>
 
-  <header class="cabecera">
-    <h1>Lector de órdenes médicas</h1>
-    <p class="bajada">Fotografía la orden y revisa qué exámenes pidió el médico y cómo prepararte.</p>
-    <ol class="pasos" aria-label="Progreso">
-      <li data-paso="foto" aria-current="step">Fotografía</li>
-      <li data-paso="revision">Revisión</li>
-      <li data-paso="indicaciones">Indicaciones</li>
-    </ol>
+  <header class="barra">
+    <div class="barra-interior">
+      <a class="marca" href="/" aria-label="Lector de Órdenes Médicas, inicio">
+        <svg class="marca-logo" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="6"/><path d="M12 7v10M7 12h10"/></svg>
+        <span>Lector de Órdenes</span>
+      </a>
+      <span class="insignia">Prototipo académico</span>
+    </div>
   </header>
 
   <main id="principal">
+    <!-- Progreso -->
+    <ol class="pasos" aria-label="Progreso">
+      <li data-paso="foto" aria-current="step"><span class="pasos-num">1</span><span class="pasos-texto">Foto de la orden</span></li>
+      <li data-paso="revision"><span class="pasos-num">2</span><span class="pasos-texto">Revisión</span></li>
+      <li data-paso="indicaciones"><span class="pasos-num">3</span><span class="pasos-texto">Tu preparación</span></li>
+    </ol>
+
     <!-- Paso 1: foto -->
     <section id="seccion-foto" aria-labelledby="titulo-foto">
-      <h2 id="titulo-foto" class="visualmente-oculto">Fotografía de la orden</h2>
+      <div class="portada">
+        <h1 id="titulo-foto">Entiende tu orden médica en segundos</h1>
+        <p class="bajada">Fotografía la orden de exámenes. La inteligencia artificial lee la letra del médico y te dice cómo prepararte, a qué hora dejar de comer y dónde hacértelos.</p>
+      </div>
 
-      <div class="hoja" id="hoja">
-        <div class="hoja-vacia" id="hoja-vacia">
-          <p class="manuscrito" aria-hidden="true">Hmg, PBQ, Perfil lip.<br>Glicemia, TSH, OC</p>
-          <label class="boton boton-principal" for="archivo">Tomar o subir foto</label>
-          <input id="archivo" type="file" accept="image/jpeg,image/png,image/webp,image/*" capture="environment" class="visualmente-oculto">
-          <p class="nota">JPG, PNG o WEBP. La foto se envía solo para leerla y no se guarda.</p>
+      <div class="rejilla-foto">
+        <div class="tarjeta tarjeta-carga" id="hoja">
+          <div class="zona-vacia" id="hoja-vacia">
+            <span class="zona-icono"><svg class="icono" aria-hidden="true"><use href="#i-camara"/></svg></span>
+            <p class="zona-titulo">Toma o sube una foto de tu orden</p>
+            <p class="nota">Si la orden tiene varias páginas, puedes agregar hasta 3 fotos.</p>
+            <label class="boton boton-principal" for="archivo">
+              <svg class="icono" aria-hidden="true"><use href="#i-camara"/></svg>Elegir foto
+            </label>
+            <p class="manuscrito" aria-hidden="true">Hmg, PBQ, Perfil lip., TSH…</p>
+          </div>
+
+          <div class="con-fotos" id="vista-previa" hidden>
+            <div class="con-fotos-cabeza">
+              <p class="zona-titulo" id="titulo-fotos">Fotos de la orden</p>
+              <p class="nota" id="contador-fotos"></p>
+            </div>
+            <ul class="miniaturas" id="miniaturas" aria-labelledby="titulo-fotos"></ul>
+          </div>
+
+          <input id="archivo" type="file" accept="image/jpeg,image/png,image/webp,image/*" multiple class="visualmente-oculto">
+
+          <div class="acciones" id="acciones-foto" hidden>
+            <button type="button" class="boton boton-principal boton-grande" id="boton-leer">
+              <svg class="icono" aria-hidden="true"><use href="#i-lupa"/></svg>Leer orden
+            </button>
+            <button type="button" class="boton boton-secundario" id="boton-cambiar">
+              <svg class="icono" aria-hidden="true"><use href="#i-mas"/></svg>Agregar otra página
+            </button>
+          </div>
+
+          <div class="estado" id="estado" role="status" aria-live="polite" hidden>
+            <ul class="estado-lista">
+              <li data-etapa="preparando">Preparando las fotos</li>
+              <li data-etapa="enviando">Enviando al modelo de IA</li>
+              <li data-etapa="leyendo">Leyendo la orden <span id="segundos"></span></li>
+            </ul>
+          </div>
+
+          <div class="alerta alerta-error" id="error" role="alert" hidden>
+            <svg class="icono alerta-icono" aria-hidden="true"><use href="#i-x"/></svg>
+            <div>
+              <p id="error-texto"></p>
+              <button type="button" class="boton boton-secundario boton-chico" id="boton-reintentar">Intentar de nuevo</button>
+            </div>
+          </div>
         </div>
 
-        <figure class="vista-previa" id="vista-previa" hidden>
-          <img id="imagen-previa" alt="Foto de la orden médica seleccionada">
-          <div class="escaner" aria-hidden="true"></div>
-        </figure>
-      </div>
-
-      <div class="acciones" id="acciones-foto" hidden>
-        <button type="button" class="boton boton-principal" id="boton-leer">Leer orden</button>
-        <button type="button" class="boton boton-secundario" id="boton-cambiar">Cambiar foto</button>
-      </div>
-
-      <div class="estado" id="estado" role="status" aria-live="polite" hidden>
-        <ul class="estado-lista">
-          <li data-etapa="preparando">Preparando la foto</li>
-          <li data-etapa="enviando">Enviando al modelo de IA</li>
-          <li data-etapa="leyendo">Leyendo la orden <span id="segundos"></span></li>
-        </ul>
-      </div>
-
-      <div class="alerta alerta-error" id="error" role="alert" hidden>
-        <p id="error-texto"></p>
-        <button type="button" class="boton boton-secundario" id="boton-reintentar">Intentar de nuevo</button>
+        <aside class="tarjeta tarjeta-info" aria-labelledby="titulo-como">
+          <h2 id="titulo-como" class="titulo-chico">Cómo te ayuda</h2>
+          <ul class="beneficios">
+            <li><span class="beneficio-icono"><svg class="icono" aria-hidden="true"><use href="#i-documento"/></svg></span>
+              <div><strong>Lee la letra del médico</strong><p>Entiende abreviaturas como HMG, PBQ u OC.</p></div></li>
+            <li><span class="beneficio-icono"><svg class="icono" aria-hidden="true"><use href="#i-reloj"/></svg></span>
+              <div><strong>Te dice a qué hora dejar de comer</strong><p>Y te lo recuerda en el calendario del celular.</p></div></li>
+            <li><span class="beneficio-icono"><svg class="icono" aria-hidden="true"><use href="#i-pin"/></svg></span>
+              <div><strong>Te muestra dónde hacértelos</strong><p>Laboratorios clínicos cerca de ti o en Santiago Centro.</p></div></li>
+          </ul>
+          <p class="privacidad"><svg class="icono" aria-hidden="true"><use href="#i-escudo"/></svg>
+            La foto solo se usa para leer los exámenes y no se guarda. No se extraen tu nombre, RUT ni diagnóstico.</p>
+        </aside>
       </div>
     </section>
 
     <!-- Paso 2: revisión -->
-    <section id="seccion-revision" aria-labelledby="titulo-revision" hidden>
-      <h2 id="titulo-revision">Revisa los exámenes</h2>
-      <p class="ayuda">Compara con la orden. Desmarca lo que no corresponda y corrige el examen si la lectura no es correcta.</p>
+    <section id="seccion-revision" class="angosta" aria-labelledby="titulo-revision" hidden>
+      <div class="encabezado-paso">
+        <h2 id="titulo-revision">Revisa los exámenes</h2>
+        <p class="ayuda">Compara con tu orden. Desmarca lo que no corresponda y corrige el examen si la lectura no es correcta.</p>
+      </div>
 
       <div class="alerta alerta-aviso" id="aviso-lectura" hidden></div>
 
       <ul class="examenes" id="lista-examenes"></ul>
 
-      <div class="agregar">
-        <label for="selector-agregar">Agregar un examen que falte</label>
+      <div class="tarjeta agregar">
+        <label for="selector-agregar">¿Falta algún examen?</label>
         <div class="agregar-fila">
           <select id="selector-agregar"></select>
-          <button type="button" class="boton boton-secundario" id="boton-agregar">Agregar</button>
+          <button type="button" class="boton boton-secundario" id="boton-agregar">
+            <svg class="icono" aria-hidden="true"><use href="#i-mas"/></svg>Agregar
+          </button>
         </div>
       </div>
 
-      <div class="acciones">
-        <button type="button" class="boton boton-principal" id="boton-confirmar">Confirmar exámenes</button>
-        <button type="button" class="boton boton-secundario" id="boton-volver">Leer otra orden</button>
+      <div class="acciones acciones-paso">
+        <button type="button" class="boton boton-principal boton-grande" id="boton-confirmar">
+          <svg class="icono" aria-hidden="true"><use href="#i-check"/></svg>Confirmar exámenes
+        </button>
+        <button type="button" class="boton boton-texto" id="boton-volver">Leer otra orden</button>
       </div>
       <p class="pie-tecnico" id="pie-tecnico"></p>
     </section>
 
-    <!-- Paso 3: indicaciones -->
+    <!-- Paso 3: preparación -->
     <section id="seccion-indicaciones" aria-labelledby="titulo-indicaciones" hidden>
-      <h2 id="titulo-indicaciones">Cómo prepararte</h2>
+      <div class="encabezado-paso">
+        <h2 id="titulo-indicaciones">Cómo prepararte</h2>
+        <p class="ayuda">Indicaciones de ejemplo de un prototipo académico. Confírmalas siempre con el laboratorio.</p>
+      </div>
 
-      <div class="ayuno" id="ayuno"></div>
+      <div class="rejilla-preparacion">
+        <div class="columna">
+          <div class="tarjeta ayuno" id="ayuno"></div>
 
-      <div class="plan" id="plan">
-        <h3 id="titulo-plan">Tu plan para el día del examen</h3>
-        <div class="plan-cita">
-          <div class="campo">
-            <label for="fecha-toma">Día de la toma de muestra</label>
-            <input type="date" id="fecha-toma">
+          <div class="tarjeta plan" id="plan">
+            <h3 id="titulo-plan" class="titulo-tarjeta"><svg class="icono" aria-hidden="true"><use href="#i-calendario"/></svg>Tu plan para el día del examen</h3>
+            <div class="plan-cita">
+              <div class="campo">
+                <label for="fecha-toma">Día de la toma de muestra</label>
+                <input type="date" id="fecha-toma">
+              </div>
+              <div class="campo">
+                <label for="hora-toma">Hora</label>
+                <input type="time" id="hora-toma" value="08:00" step="900">
+              </div>
+            </div>
+            <p class="aviso-plan" id="aviso-plan" role="status" hidden></p>
+            <ol class="linea-tiempo" id="linea-tiempo" aria-labelledby="titulo-plan"></ol>
+            <div class="acciones" id="acciones-plan">
+              <button type="button" class="boton boton-principal" id="boton-calendario">
+                <svg class="icono" aria-hidden="true"><use href="#i-calendario"/></svg>Agregar a mi calendario
+              </button>
+              <a class="boton boton-secundario" id="boton-whatsapp" href="#" target="_blank" rel="noopener">
+                <svg class="icono" aria-hidden="true"><use href="#i-mensaje"/></svg>Enviar por WhatsApp
+              </a>
+            </div>
+            <p class="nota">El calendario te avisa una hora antes de tu última comida y de la toma de muestra.</p>
           </div>
-          <div class="campo">
-            <label for="hora-toma">Hora</label>
-            <input type="time" id="hora-toma" value="08:00" step="900">
+
+          <div class="tarjeta" id="bloque-indicaciones">
+            <h3 class="titulo-tarjeta"><svg class="icono" aria-hidden="true"><use href="#i-escudo"/></svg>Indicaciones</h3>
+            <ul class="indicaciones" id="lista-indicaciones"></ul>
           </div>
         </div>
-        <p class="aviso-plan" id="aviso-plan" role="status" hidden></p>
-        <ol class="linea-tiempo" id="linea-tiempo" aria-labelledby="titulo-plan"></ol>
-        <div class="acciones" id="acciones-plan">
-          <button type="button" class="boton boton-principal" id="boton-calendario">Agregar a mi calendario</button>
-          <a class="boton boton-secundario" id="boton-whatsapp" href="#" target="_blank" rel="noopener">Enviar por WhatsApp</a>
+
+        <div class="columna">
+          <div class="tarjeta">
+            <h3 class="titulo-tarjeta"><svg class="icono" aria-hidden="true"><use href="#i-documento"/></svg>Tus exámenes y para qué sirven</h3>
+            <ul class="confirmados" id="lista-confirmados"></ul>
+          </div>
         </div>
-        <p class="nota">El calendario te avisa una hora antes de tu última comida y de la toma de muestra.</p>
       </div>
 
-      <h3>Tus exámenes y para qué sirven</h3>
-      <ul class="confirmados" id="lista-confirmados"></ul>
-
-      <div id="bloque-indicaciones">
-        <h3>Indicaciones</h3>
-        <ul class="indicaciones" id="lista-indicaciones"></ul>
+      <div class="tarjeta mapa-tarjeta">
+        <div class="mapa-cabeza">
+          <div>
+            <h3 id="titulo-mapa" class="titulo-tarjeta"><svg class="icono" aria-hidden="true"><use href="#i-pin"/></svg>¿Dónde hacerte los exámenes?</h3>
+            <p class="ayuda" id="texto-mapa">Laboratorios clínicos en Santiago Centro, según Google Maps. Revisa el horario y si atienden con tu previsión (Fonasa o Isapre).</p>
+          </div>
+          <div class="acciones mapa-acciones">
+            <button type="button" class="boton boton-secundario" id="boton-ubicacion">
+              <svg class="icono" aria-hidden="true"><use href="#i-pin"/></svg>Buscar cerca de mí
+            </button>
+            <a class="boton boton-texto" id="enlace-mapa" href="#" target="_blank" rel="noopener">
+              Abrir en Google Maps<svg class="icono" aria-hidden="true"><use href="#i-externo"/></svg>
+            </a>
+          </div>
+        </div>
+        <p class="aviso-plan" id="aviso-mapa" role="status" hidden></p>
+        <div class="mapa">
+          <iframe id="mapa-labs" title="Mapa de laboratorios clínicos" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+        </div>
+        <p class="nota">Tu ubicación no se envía a nuestro servidor: solo se usa para centrar el mapa de Google.</p>
       </div>
 
-      <div class="acciones">
-        <button type="button" class="boton boton-principal" id="boton-escuchar">Escuchar indicaciones</button>
-        <button type="button" class="boton boton-secundario" id="boton-editar">Volver a la revisión</button>
-        <button type="button" class="boton boton-secundario" id="boton-nueva">Leer otra orden</button>
+      <div class="acciones acciones-paso">
+        <button type="button" class="boton boton-principal" id="boton-escuchar">
+          <svg class="icono" aria-hidden="true"><use href="#i-parlante"/></svg><span id="texto-escuchar">Escuchar indicaciones</span>
+        </button>
+        <button type="button" class="boton boton-secundario" id="boton-editar">
+          <svg class="icono" aria-hidden="true"><use href="#i-volver"/></svg>Volver a la revisión
+        </button>
+        <button type="button" class="boton boton-texto" id="boton-nueva">Leer otra orden</button>
       </div>
-      <p class="nota">Indicaciones de ejemplo de un prototipo académico. Confírmalas siempre con el laboratorio.</p>
     </section>
   </main>
 
   <footer class="pie">
-    Prototipo académico para Aplicaciones de Inteligencia Artificial (Inacap). Usa órdenes de prueba, no órdenes reales de pacientes.
+    <div class="pie-interior">
+      <p>Prototipo académico para Aplicaciones de Inteligencia Artificial (Inacap). Usa órdenes de prueba, no órdenes reales de pacientes.</p>
+      <p>Lectura con IA mediante Replicate · No reemplaza la indicación de tu médico ni del laboratorio.</p>
+    </div>
   </footer>
 
   <script src="/app.js" type="module"></script>

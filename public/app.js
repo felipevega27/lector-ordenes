@@ -648,7 +648,88 @@ function dibujarMapa() {
 function abrirLaboratorios() {
   cerrarBurbuja(false);
   if (!$('mapa-labs').getAttribute('src')) dibujarMapa(); // el mapa se carga solo cuando se pide
+  if (!estado.centrosDe) cargarCentros();
   $('panel-labs').showModal();
+}
+
+// ---------- Lista de centros cercanos (OpenStreetMap) ----------
+
+const NOMBRE_CATEGORIA = {
+  laboratorio: 'Laboratorio',
+  cesfam: 'CESFAM',
+  hospital: 'Hospital',
+  clinica: 'Clínica',
+  centro: 'Centro médico',
+};
+
+const formatoDistancia = (m) =>
+  m < 1000 ? `a ${Math.round(m / 10) * 10} m` : `a ${(m / 1000).toFixed(1).replace('.', ',')} km`;
+
+async function cargarCentros() {
+  const u = estado.ubicacion;
+  const llave = u ? `${u.lat},${u.lng}` : 'centro';
+  estado.centrosDe = llave;
+  $('estado-centros').textContent = 'Buscando centros…';
+  $('lista-centros').replaceChildren();
+  try {
+    const consulta = u ? `?lat=${u.lat}&lng=${u.lng}` : '';
+    const { centros } = await pedirJson(`/api/centros${consulta}`);
+    if (estado.centrosDe !== llave) return; // llegó una búsqueda más nueva
+    estado.centros = centros;
+    dibujarCentros();
+  } catch (e) {
+    if (estado.centrosDe !== llave) return;
+    estado.centrosDe = null; // permite reintentar al volver a abrir
+    estado.centros = [];
+    $('estado-centros').textContent = e instanceof ErrorUsuario ? e.message : 'No pudimos cargar la lista. Usa el mapa.';
+  }
+}
+
+function dibujarCentros() {
+  const filtro = estado.filtroCentros || 'todos';
+  document.querySelectorAll('.filtro').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filtro === filtro)));
+
+  const todos = estado.centros || [];
+  const visibles = filtro === 'todos' ? todos : todos.filter((c) => c.categoria === filtro);
+  const donde = estado.ubicacion ? 'de ti' : 'de Santiago Centro';
+  $('estado-centros').textContent = todos.length
+    ? `${visibles.length} ${visibles.length === 1 ? 'centro' : 'centros'} cerca ${donde}`
+    : 'No encontramos centros cerca. Usa el mapa.';
+
+  $('lista-centros').replaceChildren(
+    ...(visibles.length === 0 && todos.length
+      ? [crear('li', { class: 'centro' }, [crear('p', { class: 'centro-dir', text: 'No hay centros de este tipo cerca. Prueba con otro filtro.' })])]
+      : visibles.map((c) =>
+          crear('li', { class: 'centro' }, [
+            crear('div', { class: 'centro-cabeza' }, [
+              crear('strong', { text: c.nombre }),
+              crear('span', { class: `categoria cat-${c.categoria}`, text: NOMBRE_CATEGORIA[c.categoria] }),
+            ]),
+            crear('p', {
+              class: 'centro-dir',
+              text: [[c.direccion, c.comuna].filter(Boolean).join(', '), formatoDistancia(c.distancia)].filter(Boolean).join(' · '),
+            }),
+            crear('div', { class: 'centro-acciones' }, [
+              crear('button', { type: 'button', class: 'boton boton-secundario boton-chico', onclick: () => verCentroEnMapa(c) }, [
+                icono('pin'),
+                'Ver en el mapa',
+              ]),
+              crear('a', {
+                class: 'boton boton-texto boton-chico',
+                href: `https://www.google.com/maps/dir/?api=1&destination=${c.lat},${c.lng}`,
+                target: '_blank',
+                rel: 'noopener',
+              }, ['Cómo llegar', icono('externo')]),
+            ]),
+          ]),
+        )),
+  );
+}
+
+function verCentroEnMapa(c) {
+  const consulta = [c.nombre, c.direccion, c.comuna, 'Chile'].filter(Boolean).join(', ');
+  $('mapa-labs').src = `https://maps.google.com/maps?q=${encodeURIComponent(consulta)}&z=17&output=embed`;
+  $('contenedor-mapa').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 function buscarCerca() {
@@ -665,6 +746,7 @@ function buscarCerca() {
       estado.ubicacion = { lat: pos.coords.latitude.toFixed(5), lng: pos.coords.longitude.toFixed(5) };
       aviso.hidden = true;
       dibujarMapa();
+      cargarCentros();
     },
     () => {
       aviso.textContent = 'No pudimos obtener tu ubicación (revisa el permiso del navegador). Mostramos Santiago Centro.';
@@ -778,6 +860,12 @@ function iniciar() {
   if (!('speechSynthesis' in window)) $('boton-escuchar').hidden = true;
   $('boton-ubicacion').addEventListener('click', buscarCerca);
   document.querySelectorAll('[data-abrir-labs]').forEach((b) => b.addEventListener('click', abrirLaboratorios));
+  document.querySelectorAll('.filtro').forEach((b) =>
+    b.addEventListener('click', () => {
+      estado.filtroCentros = b.dataset.filtro;
+      dibujarCentros();
+    }),
+  );
   $('cerrar-labs').addEventListener('click', () => $('panel-labs').close());
   // Cerrar el panel al tocar fuera de él.
   $('panel-labs').addEventListener('click', (e) => {

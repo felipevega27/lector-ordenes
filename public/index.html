@@ -289,10 +289,28 @@
         </a>
       </div>
       <p class="aviso-plan" id="aviso-mapa" role="status" hidden></p>
-      <div class="mapa">
-        <iframe id="mapa-labs" title="Mapa de laboratorios clínicos" referrerpolicy="no-referrer-when-downgrade"></iframe>
+      <div class="panel-rejilla">
+        <div class="mapa" id="contenedor-mapa">
+          <iframe id="mapa-labs" title="Mapa de laboratorios clínicos" referrerpolicy="no-referrer-when-downgrade"></iframe>
+        </div>
+        <section class="centros" aria-labelledby="titulo-centros">
+          <div class="centros-cabeza">
+            <h3 id="titulo-centros">Centros cercanos</h3>
+            <p class="nota" id="estado-centros" role="status">Buscando centros…</p>
+          </div>
+          <div class="filtros" role="group" aria-label="Filtrar centros por tipo">
+            <button type="button" class="filtro" data-filtro="todos" aria-pressed="true">Todos</button>
+            <button type="button" class="filtro" data-filtro="laboratorio" aria-pressed="false">Laboratorios</button>
+            <button type="button" class="filtro" data-filtro="cesfam" aria-pressed="false">CESFAM</button>
+            <button type="button" class="filtro" data-filtro="hospital" aria-pressed="false">Hospitales</button>
+            <button type="button" class="filtro" data-filtro="clinica" aria-pressed="false">Clínicas</button>
+            <button type="button" class="filtro" data-filtro="centro" aria-pressed="false">Centros médicos</button>
+          </div>
+          <ul class="lista-centros" id="lista-centros"></ul>
+          <p class="nota atribucion">Lista según datos de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>; puede estar incompleta. Llama antes para confirmar el horario y si toman muestras.</p>
+        </section>
       </div>
-      <p class="nota">Tu ubicación no se envía a nuestro servidor: solo se usa para centrar el mapa de Google. Lleva tu orden médica y tu carnet.</p>
+      <p class="nota">Tu ubicación no se envía a ningún registro: solo se usa para centrar el mapa y ordenar la lista por cercanía. Lleva tu orden médica y tu carnet.</p>
     </div>
   </dialog>
 

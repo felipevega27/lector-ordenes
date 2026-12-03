@@ -1,6 +1,7 @@
 // Lógica del navegador. Aquí NO hay credenciales: todo pasa por las rutas /api del servidor.
 
 import { calcularPlan, pasosDelPlan, textoCompartir, crearIcs, formatoDia, formatoHora, valorFecha } from './plan.js';
+import { evaluarCalidad, MENSAJES } from './calidad.js';
 
 const INTERVALO_CONSULTA_MS = 1500;
 const ESPERA_MAXIMA_MS = 90_000;
@@ -146,10 +147,47 @@ function agregarFotos(archivos) {
     mostrarError(`Puedes subir hasta ${MAXIMO_FOTOS} fotos por orden. Se agregaron solo las primeras.`);
   }
   for (const archivo of lista.slice(0, Math.max(0, espacio))) {
-    estado.fotos.push({ archivo, url: URL.createObjectURL(archivo) });
+    const foto = { archivo, url: URL.createObjectURL(archivo), calidad: null };
+    estado.fotos.push(foto);
+    // Revisa la foto en segundo plano y vuelve a dibujar cuando termina.
+    analizarFoto(archivo).then((calidad) => {
+      foto.calidad = calidad;
+      if (estado.fotos.includes(foto)) dibujarFotos();
+    });
   }
   dibujarFotos();
   $('boton-leer').focus();
+}
+
+// Pasa la foto a escala de grises (máx. 1000 px) y evalúa brillo y nitidez.
+// Si algo falla, no se muestra ningún aviso: la revisión es una ayuda, no un requisito.
+async function analizarFoto(archivo) {
+  try {
+    const bitmap = await createImageBitmap(archivo);
+    const escala = Math.min(1, 1000 / Math.max(bitmap.width, bitmap.height));
+    const ancho = Math.max(3, Math.round(bitmap.width * escala));
+    const alto = Math.max(3, Math.round(bitmap.height * escala));
+    const lienzo = document.createElement('canvas');
+    lienzo.width = ancho;
+    lienzo.height = alto;
+    const ctx = lienzo.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(bitmap, 0, 0, ancho, alto);
+    const { data } = ctx.getImageData(0, 0, ancho, alto);
+    const gris = new Uint8ClampedArray(ancho * alto);
+    for (let i = 0, j = 0; i < gris.length; i++, j += 4) {
+      gris[i] = 0.299 * data[j] + 0.587 * data[j + 1] + 0.114 * data[j + 2];
+    }
+    const resultado = evaluarCalidad({ gris, ancho, alto, anchoOriginal: bitmap.width, altoOriginal: bitmap.height });
+    bitmap.close?.();
+    return resultado;
+  } catch {
+    return null;
+  }
+}
+
+function retomarFoto(indice) {
+  quitarFoto(indice);
+  $('archivo').click();
 }
 
 function quitarFoto(indice) {
@@ -168,13 +206,45 @@ function dibujarFotos() {
   $('boton-cambiar').hidden = estado.fotos.length >= MAXIMO_FOTOS;
 
   const n = estado.fotos.length;
-  $('contador-fotos').textContent = `${n} de ${MAXIMO_FOTOS} ${n === 1 ? 'foto' : 'fotos'}`;
+  $('contador-fotos').textContent = `${n} de ${MAXIMO_FOTOS} fotos`;
+
+  const conProblemas = estado.fotos
+    .map((foto, i) => ({ i, problemas: foto.calidad?.problemas || [] }))
+    .filter((f) => f.problemas.length > 0);
+
+  // Consejos: siempre antes de la primera foto, y de nuevo si alguna salió mal.
+  $('consejos').hidden = hay && conProblemas.length === 0;
+
+  const avisos = $('avisos-fotos');
+  avisos.hidden = conProblemas.length === 0;
+  avisos.replaceChildren(
+    ...conProblemas.map(({ i, problemas }) =>
+      crear('div', { class: 'aviso-foto' }, [
+        crear('p', {}, [
+          crear('strong', { text: `Página ${i + 1}: ` }),
+          problemas.map((p) => MENSAJES[p]).join(' '),
+        ]),
+        crear('button', { type: 'button', class: 'boton boton-secundario boton-chico', onclick: () => retomarFoto(i) }, [
+          icono('camara'),
+          'Tomar otra foto',
+        ]),
+      ]),
+    ),
+    ...(conProblemas.length ? [crear('p', { class: 'nota', text: 'Si se lee bien, puedes leer la orden igual.' })] : []),
+  );
 
   $('miniaturas').replaceChildren(
     ...estado.fotos.map((foto, i) =>
-      crear('li', { class: 'miniatura' }, [
+      crear('li', {
+        class: `miniatura${foto.calidad?.problemas.length ? ' con-aviso' : ''}`,
+        'data-brillo': foto.calidad?.brillo,
+        'data-nitidez': foto.calidad?.nitidez,
+      }, [
         crear('img', { src: foto.url, alt: `Página ${i + 1} de la orden` }),
         crear('span', { class: 'miniatura-etiqueta', text: `Página ${i + 1}` }),
+        foto.calidad?.problemas.length
+          ? crear('span', { class: 'miniatura-alerta' }, [icono('alerta'), 'Revisar'])
+          : null,
         crear('button', {
           type: 'button',
           class: 'miniatura-quitar',

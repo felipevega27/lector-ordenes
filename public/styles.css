@@ -405,6 +405,42 @@ h1 {
 .miniatura-quitar:hover { color: var(--error); }
 .miniatura-quitar:disabled { display: none; }
 
+/* Consejos para una buena foto */
+.consejos {
+  margin-top: 1rem;
+  padding: 1rem 1.25rem;
+  background: var(--primario-suave);
+  border-radius: var(--radio-control);
+}
+.consejos-titulo { margin: 0 0 0.5rem; font-weight: 700; color: var(--primario-oscuro); }
+.consejos ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.45rem; }
+.consejos li { display: flex; align-items: center; gap: 0.6rem; }
+.consejos .icono { color: var(--primario); width: 1.4em; height: 1.4em; }
+
+/* Foto con problemas de calidad */
+.miniatura.con-aviso { border: 3px solid var(--alerta); }
+
+.miniatura-alerta {
+  position: absolute;
+  left: 0.5rem;
+  top: 0.5rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  background: var(--alerta);
+  color: #fff;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+}
+.miniatura-alerta .icono { width: 1.1em; height: 1.1em; }
+
+.avisos-fotos { display: grid; gap: 0.75rem; margin: 1rem 0 0; }
+.aviso-foto { display: grid; gap: 0.5rem; justify-items: start; }
+.aviso-foto p { margin: 0; }
+.avisos-fotos .nota { color: #6B3A00; }
+
 /* La línea que recorre las fotos mientras el modelo lee. */
 .miniatura::after {
   content: '';

@@ -41,12 +41,15 @@
 
 html { -webkit-text-size-adjust: 100%; }
 
+/* "Agrandar letra": como todo está en rem, basta con agrandar la raíz. */
+html.letra-grande { font-size: 118.75%; }
+
 body {
   margin: 0;
   background: var(--fondo);
   color: var(--texto);
   font-family: var(--letra);
-  font-size: 1.0625rem;
+  font-size: 1.125rem; /* 18 px: más cómodo para adultos mayores */
   line-height: 1.55;
   min-height: 100vh;
   display: flex;
@@ -202,9 +205,57 @@ main,
 .pasos li[aria-current='step'] .pasos-num { background: var(--primario); border-color: var(--primario); color: #fff; }
 .pasos li.hecho .pasos-num { background: var(--ok); border-color: var(--ok); color: #fff; }
 
+/* En el celular, el nombre del paso va escrito arriba en palabras simples. */
+.paso-actual { display: none; }
 @media (max-width: 34rem) {
   .pasos li .pasos-texto { display: none; }
-  .pasos li[aria-current='step'] .pasos-texto { display: inline; }
+  .paso-actual {
+    display: block;
+    margin: 1rem 0 0;
+    font-weight: 700;
+    color: var(--primario-oscuro);
+    text-align: center;
+  }
+  .pasos { margin-top: 0.6rem; }
+}
+
+/* ---------- Herramientas de lectura ---------- */
+
+.herramientas {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  margin-top: 1rem;
+}
+.herramientas-texto { color: var(--texto-suave); font-size: 0.9375rem; }
+
+.icono-letra { font-weight: 700; font-size: 0.875em; line-height: 1; }
+.icono-letra span { font-size: 1.35em; }
+
+#boton-letra[aria-pressed='true'] {
+  background: var(--primario);
+  border-color: var(--primario);
+  color: #fff;
+}
+
+/* ---------- Mensaje de confirmación ---------- */
+
+.aviso-flotante {
+  position: fixed;
+  left: 50%;
+  top: 5rem;
+  transform: translateX(-50%);
+  z-index: 30;
+  width: min(30rem, calc(100vw - 2rem));
+  background: var(--texto);
+  color: #fff;
+  padding: 0.9rem 1.2rem;
+  border-radius: var(--radio-control);
+  box-shadow: 0 16px 40px -12px rgba(20, 32, 51, 0.5);
+  font-weight: 700;
+  animation: aparecer 0.25s ease-out;
 }
 
 section { padding-block: 1.75rem 3rem; }
@@ -290,7 +341,7 @@ h1 {
 
 .nota {
   margin: 0;
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   color: var(--texto-suave);
 }
 
@@ -340,8 +391,8 @@ h1 {
   position: absolute;
   top: 0.4rem;
   right: 0.4rem;
-  width: 2.25rem;
-  height: 2.25rem;
+  width: 2.75rem;
+  height: 2.75rem;
   border-radius: 50%;
   border: 0;
   background: rgba(255, 255, 255, 0.95);
@@ -411,7 +462,7 @@ h1 {
   font-weight: 700;
   font-size: 1rem;
   padding: 0.75rem 1.25rem;
-  min-height: 2.875rem;
+  min-height: 3rem; /* 48 px: área táctil recomendada */
   border-radius: var(--radio-control);
   border: 2px solid transparent;
   cursor: pointer;
@@ -434,7 +485,9 @@ h1 {
 .boton-texto:hover { background: var(--primario-suave); }
 
 .boton-grande { font-size: 1.0625rem; padding: 0.85rem 1.6rem; }
-.boton-chico { min-height: 2.5rem; padding: 0.5rem 1rem; font-size: 0.9375rem; }
+.boton-chico { min-height: 2.75rem; padding: 0.5rem 1rem; font-size: 0.9375rem; }
+
+.encabezado-paso .boton-escuchar { margin-top: 1rem; }
 
 .boton:disabled { opacity: 0.5; cursor: not-allowed; }
 
@@ -553,9 +606,9 @@ input:hover { border-color: var(--primario); }
 }
 
 .examen input[type='checkbox'] {
-  width: 1.4rem;
-  height: 1.4rem;
-  margin: 0.5rem 0 0;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin: 0.35rem 0 0;
   accent-color: var(--ok);
 }
 
@@ -731,7 +784,8 @@ input:hover { border-color: var(--primario); }
   background: var(--superficie);
   border: 1px solid var(--borde);
   border-radius: 999px;
-  padding: 0.45rem 0.95rem;
+  padding: 0.45rem 1rem;
+  min-height: 2.75rem;
   text-decoration: none;
   cursor: pointer;
 }

@@ -56,7 +56,16 @@
   </header>
 
   <main id="principal">
+    <!-- Ayuda para leer mejor (pensado en adultos mayores) -->
+    <div class="herramientas">
+      <span class="herramientas-texto">¿Te cuesta leer?</span>
+      <button type="button" class="boton boton-secundario boton-chico" id="boton-letra" aria-pressed="false">
+        <span class="icono-letra" aria-hidden="true">A<span>A</span></span><span id="texto-letra">Agrandar letra</span>
+      </button>
+    </div>
+
     <!-- Progreso -->
+    <p class="paso-actual" id="paso-actual" aria-hidden="true">Paso 1 de 3 · Foto de la orden</p>
     <ol class="pasos" aria-label="Progreso">
       <li data-paso="foto" aria-current="step"><span class="pasos-num">1</span><span class="pasos-texto">Foto de la orden</span></li>
       <li data-paso="revision"><span class="pasos-num">2</span><span class="pasos-texto">Revisión</span></li>
@@ -169,6 +178,9 @@
       <div class="encabezado-paso">
         <h2 id="titulo-indicaciones">Cómo prepararte</h2>
         <p class="ayuda">Indicaciones de ejemplo de un prototipo académico. Confírmalas siempre con el laboratorio.</p>
+        <button type="button" class="boton boton-principal boton-escuchar" id="boton-escuchar">
+          <svg class="icono" aria-hidden="true"><use href="#i-parlante"/></svg><span id="texto-escuchar">Escuchar indicaciones</span>
+        </button>
       </div>
 
       <nav class="subnav" aria-label="Secciones de tu preparación">
@@ -235,9 +247,6 @@
       </div>
 
       <div class="acciones acciones-paso">
-        <button type="button" class="boton boton-principal" id="boton-escuchar">
-          <svg class="icono" aria-hidden="true"><use href="#i-parlante"/></svg><span id="texto-escuchar">Escuchar indicaciones</span>
-        </button>
         <button type="button" class="boton boton-secundario" id="boton-editar">
           <svg class="icono" aria-hidden="true"><use href="#i-volver"/></svg>Volver a la revisión
         </button>
@@ -273,6 +282,9 @@
       <p class="nota">Tu ubicación no se envía a nuestro servidor: solo se usa para centrar el mapa de Google. Lleva tu orden médica y tu carnet.</p>
     </div>
   </dialog>
+
+  <!-- Mensaje breve de confirmación ("Listo: …") -->
+  <div class="aviso-flotante" id="aviso-flotante" role="status" aria-live="polite" hidden></div>
 
   <!-- Botones flotantes: volver arriba y asistente -->
   <div class="flotantes">

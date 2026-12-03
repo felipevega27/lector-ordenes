@@ -76,8 +76,11 @@ async function pedirJson(url, opciones) {
 
 // ---------- Navegación entre pasos ----------
 
+const NOMBRE_PASO = { foto: 'Foto de la orden', revision: 'Revisión de exámenes', indicaciones: 'Tu preparación' };
+
 function mostrarPaso(paso) {
   const orden = ['foto', 'revision', 'indicaciones'];
+  $('paso-actual').textContent = `Paso ${orden.indexOf(paso) + 1} de 3 · ${NOMBRE_PASO[paso]}`;
   $('seccion-foto').hidden = paso !== 'foto';
   $('seccion-revision').hidden = paso !== 'revision';
   $('seccion-indicaciones').hidden = paso !== 'indicaciones';
@@ -345,10 +348,16 @@ function dibujarExamenes() {
       opcionesCatalogo(ex.codigo, 'Sin coincidencia'),
     );
 
+    // Palabras simples en vez de "confianza alta / media / baja".
+    const TEXTO_CONFIANZA = {
+      alta: 'Leído con seguridad',
+      media: 'Revisa este examen',
+      baja: 'No estamos seguros: revísalo',
+    };
     let marca;
-    if (!ex.codigo) marca = crear('span', { class: 'marca marca-revisar', text: 'No está en el catálogo: elige el examen' });
+    if (!ex.codigo) marca = crear('span', { class: 'marca marca-revisar', text: 'No está en la lista: elige el examen' });
     else if (ex.manual) marca = crear('span', { class: 'marca marca-media', text: 'Agregado a mano' });
-    else marca = crear('span', { class: `marca marca-${ex.confianza}`, text: `Confianza ${ex.confianza}` });
+    else marca = crear('span', { class: `marca marca-${ex.confianza}`, text: TEXTO_CONFIANZA[ex.confianza] || TEXTO_CONFIANZA.baja });
 
     const leido = ex.manual
       ? crear('p', { class: 'examen-leido', text: '(agregado a mano)' })
@@ -511,6 +520,42 @@ function descargarCalendario() {
   enlace.click();
   enlace.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  mostrarAviso('Listo: abre el archivo descargado para guardar las alarmas en tu calendario.');
+}
+
+// Mensaje breve que confirma que algo funcionó.
+let temporizadorAviso;
+function mostrarAviso(texto) {
+  const aviso = $('aviso-flotante');
+  aviso.textContent = texto;
+  aviso.hidden = false;
+  clearTimeout(temporizadorAviso);
+  temporizadorAviso = setTimeout(() => (aviso.hidden = true), 6000);
+}
+
+// Evita perder la lectura por un toque accidental.
+function pedirReinicio() {
+  if (estado.examenes.length > 0 && !window.confirm('¿Quieres leer otra orden? Se borrarán los exámenes de esta orden.')) return;
+  reiniciar();
+}
+
+// ---------- Tamaño de letra ----------
+
+const CLAVE_LETRA = 'letra-grande';
+
+function aplicarLetra(grande) {
+  document.documentElement.classList.toggle('letra-grande', grande);
+  $('boton-letra').setAttribute('aria-pressed', String(grande));
+  $('texto-letra').textContent = grande ? 'Letra normal' : 'Agrandar letra';
+}
+
+function iniciarLetra() {
+  aplicarLetra(localStorage.getItem(CLAVE_LETRA) === '1');
+  $('boton-letra').addEventListener('click', () => {
+    const grande = !document.documentElement.classList.contains('letra-grande');
+    localStorage.setItem(CLAVE_LETRA, grande ? '1' : '0');
+    aplicarLetra(grande);
+  });
 }
 
 // ---------- Mapa de laboratorios ----------
@@ -652,8 +697,9 @@ function iniciar() {
   $('boton-reintentar').addEventListener('click', () => (estado.fotos.length ? leerOrden() : reiniciar()));
   $('boton-agregar').addEventListener('click', agregarManual);
   $('boton-confirmar').addEventListener('click', confirmar);
-  $('boton-volver').addEventListener('click', reiniciar);
-  $('boton-nueva').addEventListener('click', reiniciar);
+  $('boton-volver').addEventListener('click', pedirReinicio);
+  $('boton-nueva').addEventListener('click', pedirReinicio);
+  iniciarLetra();
   $('boton-editar').addEventListener('click', () => {
     detenerVoz();
     mostrarPaso('revision');

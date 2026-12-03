@@ -491,6 +491,16 @@ function dibujarPlan() {
   $('boton-whatsapp').href = `https://wa.me/?text=${encodeURIComponent(textoCompartir(plan))}`;
 }
 
+// El archivo de calendario (.ics) se ofrece solo en celulares y tablets:
+// ahí se abre directo en la app de calendario y las alarmas suenan en el bolsillo.
+function esCelular() {
+  if (navigator.userAgentData?.mobile) return true;
+  const ua = navigator.userAgent;
+  if (/Android|iPhone|iPad|iPod|Mobile/i.test(ua)) return true;
+  // iPadOS se presenta como Mac, pero tiene pantalla táctil.
+  return /Macintosh/.test(ua) && navigator.maxTouchPoints > 1;
+}
+
 function descargarCalendario() {
   const plan = planActual();
   if (!plan) return;
@@ -668,6 +678,11 @@ function iniciar() {
   $('fecha-toma').addEventListener('input', dibujarPlan);
   $('hora-toma').addEventListener('input', dibujarPlan);
   $('boton-calendario').addEventListener('click', descargarCalendario);
+  if (!esCelular()) {
+    $('boton-calendario').hidden = true;
+    $('nota-calendario').textContent =
+      'Abre esta página en tu celular para agregar el plan a tu calendario, con alarmas antes de tu última comida y de la toma de muestra.';
+  }
 
   // Arrastrar y soltar fotos sobre la tarjeta (en computador).
   const zona = $('hoja');
